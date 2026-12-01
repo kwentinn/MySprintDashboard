@@ -1,32 +1,48 @@
 import { claudeButton, openClaude, pbiPrimary } from "../claude.js";
 import { hooks, shared } from "../state.js";
-import { itemAction, itemActivity, prAction, rank, signals } from "../status.js";
+import { itemAction, itemActivity, itemWaitingFor, prAction, prWaitingFor, rank, signals } from "../status.js";
 import { t } from "../texts.js";
 import { aged, cap, esc, latest, orderPill, pill, statusOf } from "../util.js";
-import { noteLine } from "./notifications.js";
+import { noteLine, noteSummary } from "./notifications.js";
+
+// Who the item waits for, when it is known ("Waiting for Dan").
+const waitTag = who => who ? `<span class="turn">${esc(t("waitingFor")(who))}</span>` : "";
 
 // A row of the Today tab: the pill says what it asks of me, then what it is, one useful sentence and one main
 // action. The title and Details open the page of the PBI or of the pull request, where everything else is. `extra`
 // is what just happened to it: the line of its last unread notification, and a vault status that is late.
-function rowHtml({ status, pillText, order = "", meta, title, href, line, lineClass = "", primary, extra = "" }) {
+function rowHtml({ status, pillText, order = "", meta, title, href, line, lineClass = "", primary, extra = "", wait = "" }) {
   return `<article class="row ${status} ${extra ? "fresh" : ""}">
     <div class="row-main"><div class="row-text">
-        <div class="row-meta">${order}${pill(status, pillText)}<span>${meta}</span></div>
+        <div class="row-meta">${order}${pill(status, pillText)}<span>${meta}</span>${waitTag(wait)}</div>
         <h3><a href="${href}">${esc(title)}</a></h3>
         ${line ? `<div class="row-line ${lineClass}">${line}</div>` : ""}${extra}</div>
       <div class="row-actions">${primary || ""}<a class="btn" href="${href}">${esc(t("details"))}</a></div></div></article>`;
+}
+
+// The same item as a card of the cards view: shorter, with a dot instead of the notification line (the dot says on
+// hover what changed). `foot` is what the row has in its meta line, `ref` its number.
+function cardHtml({ status, pillText, order = "", ref, title, href, line, lineClass = "", primary, foot, note = "", wait = "", extra = "" }) {
+  const dot = note ? `<span class="dot" tabindex="0" role="img" title="${esc(t("unreadUpdate")(note))}" aria-label="${esc(t("unreadUpdate")(note))}"></span>` : "";
+  return `<article class="card ${status}">${dot}
+    <div class="card-top">${order}${pill(status, pillText)}<span class="muted">${ref}</span></div>
+    <h3><a href="${href}" title="${esc(title)}">${esc(title)}</a></h3>
+    ${line ? `<div class="card-line ${lineClass}">${line}</div>` : ""}${extra}${wait ? `<div>${waitTag(wait)}</div>` : ""}
+    <div class="card-foot"><span class="muted">${foot}</span><div class="row-actions">${primary || ""}<a class="btn" href="${href}">${esc(t("details"))}</a></div></div></article>`;
 }
 
 function reviewRow(pr) {
   const [status, hint] = prAction(pr);
   // Once I approved and wrote a review, the main action is to read it again; else to review.
   const readFirst = status === "OK" && pr.review;
-  return { status, activity: latest(pr.lastActivity, pr.review?.updated), html: rowHtml({
-    status, pillText: cap(hint),
-    meta: `PR ${pr.id} · ${esc(pr.repository)} · ${esc(pr.author)} · ${aged(pr.createdDate, t("since"))}`,
-    title: pr.title, href: `#pr/${pr.id}`, line: signals(pr), extra: noteLine("pr", pr.id),
+  const note = noteSummary("pr", pr.id);
+  const common = { status, pillText: cap(hint), title: pr.title, href: `#pr/${pr.id}`, line: signals(pr), wait: status === "WAIT" ? prWaitingFor(pr) : "",
     primary: readFirst ? `<a class="btn" href="#pr/${pr.id}/review">${esc(t("readMyReview"))}</a>`
-      : claudeButton("review", pr.id, "claudeReview", "", status === "TODO" ? "primary" : "") }) };
+      : claudeButton("review", pr.id, "claudeReview", "", status === "TODO" ? "primary" : "") };
+  const since = aged(pr.createdDate, t("since"));
+  return { kind: "review", status, activity: latest(pr.lastActivity, pr.review?.updated), fresh: !!note,
+    html: rowHtml({ ...common, meta: `PR ${pr.id} · ${esc(pr.repository)} · ${esc(pr.author)} · ${since}`, extra: noteLine("pr", pr.id) }),
+    card: cardHtml({ ...common, ref: `PR ${pr.id} · ${esc(pr.repository)}`, foot: `${esc(pr.author)} · ${since}`, note }) };
 }
 
 function itemRow(item) {
@@ -45,19 +61,50 @@ function itemRow(item) {
   const late = written && lastState && new Date(lastState.date) > new Date(written.includes("T") ? written : `${written}T23:59:59`);
   const lateLine = late ? `<div class="row-line">${pill("TODO", t("vaultLate"), "small")} ${esc(t("vaultLateLine")(lastState.to))}</div>` : "";
   const updateStatus = `<button data-claude="step/${item.id}" data-query="&amp;step=00-status" data-label="claudeStatus">${esc(t("claudeStatus"))}</button>`;
-  return { status, activity, html: rowHtml({
-    status, pillText: t("statusNames")[status], order: orderPill(item.backlogOrder, item.iteration),
-    // The sprint only when the filter shows several.
-    meta: [`#${item.id}`, selectedSprints.size !== 1 && item.iteration, item.state, reason].filter(Boolean).map(esc).join(" · "),
-    title: item.title, href: `#pbi/${item.id}`, line, lineClass, extra: noteLine("pbi", item.id) + lateLine,
-    primary: (late ? updateStatus : "") + (pbiPrimary(item, status === "TODO" ? "primary" : "") || "") }) };
+  const note = noteSummary("pbi", item.id);
+  const common = { status, pillText: t("statusNames")[status], order: orderPill(item.backlogOrder, item.iteration), title: item.title, href: `#pbi/${item.id}`,
+    line, lineClass, wait: status === "WAIT" ? itemWaitingFor(item) : "",
+    primary: (late ? updateStatus : "") + (pbiPrimary(item, status === "TODO" ? "primary" : "") || "") };
+  // The sprint only when the filter shows several.
+  const sprint = selectedSprints.size !== 1 && item.iteration;
+  return { kind: "item", status, activity, fresh: !!note, blocked: !!state?.fields.blockedBy,
+    html: rowHtml({ ...common, meta: [`#${item.id}`, sprint, item.state, reason].filter(Boolean).map(esc).join(" · "), extra: noteLine("pbi", item.id) + lateLine }),
+    card: cardHtml({ ...common, ref: [`#${item.id}`, sprint, item.state].filter(Boolean).map(esc).join(" · "), foot: esc(reason), note, extra: lateLine }) };
 }
 
-// Rows go by status (to do, in progress, waiting, done), then by last activity, most recent first.
+// How the Today view looks and what it shows, kept by the page: the view (rows or cards), the sections that are
+// folded (localStorage), and the filter picked in the "to do now" strip (not kept: it comes back to everything).
+let viewMode = "cards", folded = {}, filter = null;
+try {
+  viewMode = localStorage.getItem("dashboard.homeView") === "list" ? "list" : "cards";
+  folded = JSON.parse(localStorage.getItem("dashboard.folded")) ?? {};
+} catch { }
+const keep = () => { try { localStorage.setItem("dashboard.homeView", viewMode); localStorage.setItem("dashboard.folded", JSON.stringify(folded)); } catch { } };
+
+// The strip counts what asks something of me and filters the rows on a click.
+const cats = [
+  { key: "review", tone: "TODO", test: row => row.kind === "review" && row.status === "TODO" },
+  { key: "todo", tone: "TODO", test: row => row.kind === "item" && row.status === "TODO" },
+  { key: "blocked", tone: "bad", test: row => row.kind === "item" && row.blocked },
+  { key: "updated", tone: "fresh", test: row => row.fresh },
+  { key: "waiting", tone: "quiet", test: row => row.status === "WAIT" }
+];
+
+// Rows go by status (to do, in progress, waiting, done), then by last activity, most recent first. Only the rows
+// the filter lets through are drawn; a section with none is hidden. Returns all the rows.
 function fill(id, rows, empty) {
   rows.sort((a, b) => rank[a.status] - rank[b.status] || (b.activity ?? "").localeCompare(a.activity ?? ""));
-  document.getElementById(id).innerHTML = rows.length ? rows.map(row => row.html).join("") : `<div class="empty">${esc(empty)}</div>`;
-  document.getElementById(`${id}Count`).textContent = `· ${rows.length}`;
+  const test = filter ? cats.find(cat => cat.key === filter).test : () => true;
+  const shown = rows.filter(test);
+  const list = document.getElementById(id);
+  list.classList.toggle("cards", viewMode === "cards");
+  list.innerHTML = shown.length ? shown.map(row => viewMode === "cards" ? row.card : row.html).join("") : filter ? "" : `<div class="empty">${esc(empty)}</div>`;
+  list.closest(".group").hidden = !!filter && !shown.length;
+  document.getElementById(`${id}Count`).textContent = `· ${filter ? `${shown.length} / ${rows.length}` : rows.length}`;
+  // A folded section says how many of its items were updated.
+  const fresh = rows.filter(row => row.fresh).length, badge = document.getElementById(`${id}Fresh`);
+  badge.hidden = !fresh;
+  badge.textContent = t("updatedCount")(fresh);
   return rows;
 }
 
@@ -94,16 +141,46 @@ export function toggleSprint(value) {
   hooks.render();
 }
 
-// Draws the rows of the Today view and its counters; returns how many rows are to do.
+// Draws the strip and the rows of the Today view; returns how many rows are to do.
 export function renderToday() {
   const items = sprintsFilter();
-  const all = [...fill("reviews", shared.lastData.reviews.map(reviewRow), t("emptyReviews")),
-               ...fill("items", items.map(itemRow), t(shared.lastData.workItems.length ? "emptyFilter" : "emptyItems"))];
-  const count = status => all.filter(row => row.status === status).length;
-  document.getElementById("counts").innerHTML = [["TODO", "todo"], ["WIP", "wip"], ["WAIT", "wait"], ["OK", "done"]]
-    .map(([status, label]) => `<span class="legend ${status}" title="${esc(t("statusHelp")[status])}"><i></i>${esc(t(label)(count(status)))}</span>`)
-    .join("");
+  const reviews = shared.lastData.reviews.map(reviewRow), mine = items.map(itemRow);
+  const everything = [...reviews, ...mine];
+  if (filter && !everything.some(cats.find(cat => cat.key === filter).test)) filter = null;
+  fill("reviews", reviews, t("emptyReviews"));
+  fill("items", mine, t(shared.lastData.workItems.length ? "emptyFilter" : "emptyItems"));
+
+  const count = status => everything.filter(row => row.status === status).length;
+  const legend = [["TODO", "todo"], ["WIP", "wip"], ["WAIT", "wait"], ["OK", "done"]]
+    .map(([status, label]) => `<span class="legend ${status}" title="${esc(t("statusHelp")[status])}"><i></i>${esc(t(label)(count(status)))}</span>`).join("");
+  const buttons = cats.map(cat => {
+    const n = everything.filter(cat.test).length;
+    return `<button class="cat ${cat.tone}" type="button" data-cat="${cat.key}" aria-pressed="${filter === cat.key}" ${n ? "" : "disabled"}><b>${n}</b><span>${esc(t("cats")[cat.key])}</span></button>`;
+  }).join("");
+  document.getElementById("todoStrip").innerHTML = `<div class="strip-head"><h2>${esc(t("stripTitle"))}</h2><div class="counts">${legend}</div></div>
+    <div class="cats">${buttons}</div>${filter ? `<div><button class="link" type="button" data-cat="">${esc(t("showEverything"))}</button></div>` : ""}`;
+
+  document.querySelectorAll("[data-home-view]").forEach(button => button.setAttribute("aria-pressed", button.dataset.homeView === viewMode));
+  document.querySelectorAll("[data-fold]").forEach(button => {
+    const open = !folded[button.dataset.fold];
+    button.setAttribute("aria-expanded", open);
+    button.title = button.ariaLabel = t(open ? "fold" : "unfold");
+    button.closest(".group").classList.toggle("folded", !open);
+  });
   return count("TODO");
+}
+
+// Clicks on the view switch, the chevrons of the sections and the counters of the strip (called by the page's click listener).
+export function homeClick(e) {
+  const view = e.target.closest("[data-home-view]"), fold = e.target.closest("[data-fold]"), cat = e.target.closest("[data-cat]");
+  if (view) viewMode = view.dataset.homeView;
+  else if (fold) folded[fold.dataset.fold] = !folded[fold.dataset.fold];
+  else if (cat) filter = cat.dataset.cat && cat.dataset.cat !== filter ? cat.dataset.cat : null;
+  else return;
+  keep();
+  hooks.render();
+  // The strip was drawn again: the counter that was clicked takes the focus back.
+  if (cat) document.querySelector(`[data-cat="${filter ?? ""}"]`)?.focus();
 }
 
 // Review of any PBI or pull request typed in the box, picked by the PBI / PR selector. "#249499" means a PBI and

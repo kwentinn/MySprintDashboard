@@ -25,6 +25,12 @@ export function noteLine(field, id) {
   return note ? `<div class="row-line"><span class="pill fresh small">${esc(t("updatedAt")(noteTime(note.at)))}</span> ${esc(noteText(note))}</div>` : "";
 }
 
+// What the last unread notification of a PBI or pull request says, in one line: the dot of its card shows it.
+export function noteSummary(field, id) {
+  const note = notifications.find(candidate => candidate[field] === id && unread(candidate));
+  return note ? `${noteText(note)} (${noteTime(note.at)})` : "";
+}
+
 export async function loadNotifications() {
   try {
     const response = await fetch("/api/notifications");

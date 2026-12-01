@@ -31,13 +31,16 @@ export function prAction(pr) {
   return ["WAIT", me?.vote < 0 ? t("waitingAuthor") : t("reviewed")];
 }
 
+// The most urgent of the active pull requests of a PBI, as [pr, status, hint]; null when it has none.
+const urgentPr = item => {
+  const active = item.pullRequests.filter(pr => pr.status === "active").map(pr => [pr, ...prAction(pr)]);
+  return active.length ? active.reduce((a, b) => (rank[b[1]] < rank[a[1]] ? b : a)) : null;
+};
+
 // What a PBI asks of me, as [status, reason]: the most urgent of its active PRs, else its state.
 export function itemAction(item) {
-  const active = item.pullRequests.filter(pr => pr.status === "active").map(pr => [pr, ...prAction(pr)]);
-  if (active.length) {
-    const [pr, status, hint] = active.reduce((a, b) => (rank[b[1]] < rank[a[1]] ? b : a));
-    return [status, `PR ${pr.id} : ${hint}`];
-  }
+  const urgent = urgentPr(item);
+  if (urgent) return [urgent[1], `PR ${urgent[0].id} : ${urgent[2]}`];
   if (/hold|blocked/i.test(item.state)) return ["WAIT", t("reasonOnHold")(item.state)];
   if (item.pullRequests.length && /code review|testing/i.test(item.state)) return ["WAIT", t("reasonMerged")(item.state)];
   return ["WIP", t("reasonInProgress")];
@@ -64,3 +67,17 @@ export const votesText = pr => pr.reviewers.length
 // When a PBI last moved: its change in Azure DevOps, its last session, its pull requests and its working files.
 export const itemActivity = item => latest(item.changedDate, item.lastSession?.startedAt, ...item.pullRequests.map(pr => pr.lastActivity),
   ...Object.values(item.files ?? {}).map(file => file.updated));
+
+// Who a pull request waits for: the author of one I review, the reviewers who did not vote yet on mine (two names at
+// most). Empty when it is not known.
+export function prWaitingFor(pr) {
+  if (!pr.isMine) return pr.author ?? "";
+  const names = pr.reviewers.filter(r => !r.isMe && r.vote === 0).map(r => r.name);
+  return names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "");
+}
+
+// Who a PBI waits for, when its most urgent pull request is waiting for someone.
+export function itemWaitingFor(item) {
+  const urgent = urgentPr(item);
+  return urgent && urgent[1] === "WAIT" ? prWaitingFor(urgent[0]) : "";
+}

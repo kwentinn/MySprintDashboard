@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 // texts.js reads the language of the page when it loads: an English page, without a browser.
 globalThis.location = { search: "?lang=en" };
 globalThis.navigator ??= { language: "en" };
-const { prAction, itemAction } = await import("../../wwwroot/js/status.js");
+const { prAction, itemAction, prWaitingFor, itemWaitingFor } = await import("../../wwwroot/js/status.js");
 const { frontmatter, ago, aged, esc, fullDate, latest } = await import("../../wwwroot/js/util.js");
 
 const reviewer = (vote, extra = {}) => ({ name: "Bob", vote, isMe: false, isRequired: true, ...extra });
@@ -104,4 +104,20 @@ test("ago and latest", () => {
   assert.equal(ago(null), "");
   assert.equal(latest("2026-11-20T10:00:00Z", null, "2026-11-21T08:00:00+01:00", undefined), "2026-11-21T07:00:00.000Z");
   assert.equal(latest(null, undefined), null);
+});
+
+test("who a pull request waits for: the author of one I review, the reviewers who did not vote on mine", () => {
+  assert.equal(prWaitingFor(pr({ author: "Carol" })), "Carol");
+  const mine = fields => pr({ isMine: true, ...fields });
+  assert.equal(prWaitingFor(mine({ reviewers: [reviewer(0, { name: "Dan" }), reviewer(10, { name: "Eve" }), me(0)] })), "Dan");
+  assert.equal(prWaitingFor(mine({ reviewers: ["A", "B", "C", "D"].map(name => reviewer(0, { name })) })), "A, B +2");
+  assert.equal(prWaitingFor(mine({ reviewers: [reviewer(10)] })), "");
+});
+
+test("who a PBI waits for: only when its most urgent pull request is waiting", () => {
+  const waiting = pr({ author: "Carol", myLastAction: "2026-11-20T10:00:00Z", reviewers: [me(-5)] });
+  assert.equal(itemWaitingFor({ state: "Code review", pullRequests: [waiting] }), "Carol");
+  assert.equal(itemWaitingFor({ state: "In Progress", pullRequests: [] }), "");
+  // A pull request that asks something of me comes first: the PBI is to do, it waits for no one.
+  assert.equal(itemWaitingFor({ state: "Code review", pullRequests: [waiting, pr({ author: "Bob", reviewers: [] })] }), "");
 });

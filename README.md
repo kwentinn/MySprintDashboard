@@ -6,7 +6,7 @@ and my open PBIs and bugs with their pull requests. Handy for the daily meeting.
 The screenshots use fictional data (organization contoso, colleagues Alice, Bob, Carol, Dan and Eve): see Screenshots
 to retake them.
 
-![The Today view: one row per pull request to review and per PBI](docs/today.png)
+![The Today view in cards: what to do now, then one card per pull request to review and per PBI](docs/today.png)
 
 ## Files
 
@@ -109,8 +109,8 @@ language, copy the `en` dictionary under a new code (`de`, ...), translate it, a
 The browser tab shows a checklist icon; when rows are to do, it gets an orange badge with their number and the tab
 title starts with it ("(3) Today"), so the tab tells whether something waits without opening it.
 
-The header shows the date and how many rows are **to do** (orange), **in progress** (grey), **waiting** (blue) and
-**done** (green); hovering a counter explains its status. Everywhere an age shows ("2 minutes ago", "5 h ago",
+The date is in the header. The Today tab counts how many rows are **to do** (orange), **in progress** (grey),
+**waiting** (blue) and **done** (green) in its "To do now" strip; hovering a counter explains its status. Everywhere an age shows ("2 minutes ago", "5 h ago",
 "3 d ago": minutes under an hour, hours under two days, then days), hovering it gives the date and time. The page has six views (and a notifications panel, see Live updates), kept in the address so that a
 reload and the browser's back button work:
 
@@ -125,7 +125,19 @@ reload and the browser's back button work:
 
 ### Today tab
 
-One row per pull request to review and per PBI, in a single column. A row shows, and nothing more:
+The tab opens on the **To do now** strip, then two sections, one item per pull request to review (**Code reviews**)
+and per PBI (**My PBIs**). Three controls help to find where things stand:
+
+- the **strip** counts what asks something of me (pull requests to review, PBIs to do, PBIs blocked, unread updates,
+  items waiting for others, each one disabled at zero) next to the four status counters; a click on a count shows only
+  those items (**Show everything** or a second click brings the rest back);
+- the **List | Cards** switch in the header: cards put three or so on a line, with a dot instead of the "Updated" line
+  (hover it to read what changed); the list is one row per item. The choice is kept in the browser;
+- the **chevron** before a section title folds it, to look at the other one; a folded section keeps its count and
+  says how many of its items were updated. Kept in the browser too.
+
+An item that waits for someone says for whom ("Waiting for Carol": the author of a pull request I review, the
+reviewers who did not vote on mine). A row shows, and nothing more:
 
 - a pill with what it asks of me ("To review", "To do", "Waiting"...), in the color of its status;
 - what it is: `PR 4220 · repository · author · age`, or `#1201 · state · why` for a PBI ("PR 4215: 1 open thread"),

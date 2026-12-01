@@ -9,7 +9,7 @@ import { renderPbi } from "./views/pbi.js";
 import { renderPr } from "./views/pr.js";
 import { closeQuestionForm, loadQuestions, questionClick, renderQuestions, updateQuestionsTab } from "./views/questions.js";
 import { loadSearch, renderSearch, rerunSearch, searchClick } from "./views/search.js";
-import { renderToday, toggleSprint, updateReviewPlaceholder } from "./views/today.js";
+import { homeClick, renderToday, toggleSprint, updateReviewPlaceholder } from "./views/today.js";
 
 // The page: it loads the data, keeps it fresh, reads the address and draws the views (views/*.js).
 
@@ -132,6 +132,7 @@ function route() {
   shared.pbiRoute = view === "pbi" ? { id: Number(id), tab } : null;
   shared.prRoute = view === "pr" ? { id: Number(id), tab } : null;
   document.querySelectorAll(".tabs a").forEach(link => link.classList.toggle("on", link.dataset.tab === view));
+  document.getElementById("homeSwitch").hidden = view !== "today";
   ["today", "daily", "questions", "search", "pbi", "pr"].forEach(key => document.getElementById(`${key}View`).hidden = key !== view);
   if (view === "daily") loadDaily();
   if (view === "search") { let words = id; try { words = decodeURIComponent(id); } catch { } loadSearch(words); }
@@ -158,6 +159,7 @@ document.addEventListener("click", e => {
   questionClick(e);
   searchClick(e);
   notificationClick(e);
+  homeClick(e);
 });
 
 // The views call these without importing this file.
