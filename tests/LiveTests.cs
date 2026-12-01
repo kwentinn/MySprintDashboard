@@ -178,17 +178,29 @@ public sealed class LiveTests : IDisposable
     public void One_notification_can_be_read_alone_and_marking_all_read_clears_the_list()
     {
         var today = new DateOnly(2026, 11, 26);
+        Live.AppendNotifications([new JsonObject { ["id"] = "a" }, new JsonObject { ["id"] = "b" }, new JsonObject { ["id"] = "c" }], At);
         Assert.Empty(Live.Notifications(today)["readIds"]!.AsArray());
 
-        Live.MarkOneRead("a");
-        Assert.Equal(["a", "b"], Live.MarkOneRead("b"));
-        Assert.Equal(["a", "b"], Live.MarkOneRead("a"));
+        Live.MarkOneRead("a", today);
+        Assert.Equal(["a", "b"], Live.MarkOneRead("b", today));
+        Assert.Equal(["a", "b"], Live.MarkOneRead("a", today));
         Assert.Equal(["a", "b"], Live.Notifications(today)["readIds"]!.AsArray().Select(id => (string?)id));
 
         Live.MarkRead(At);
         Assert.Empty(Live.Notifications(today)["readIds"]!.AsArray());
-        Assert.Equal(["c"], Live.MarkOneRead("c"));
+        Assert.Equal(["c"], Live.MarkOneRead("c", today));
         Assert.Equal(At.ToString("O"), (string?)Live.Notifications(today)["readUntil"]);
+    }
+
+    [Fact]
+    public void The_ids_of_purged_notifications_are_forgotten()
+    {
+        var today = new DateOnly(2026, 11, 26);
+        Live.AppendNotifications([new JsonObject { ["id"] = "old" }], At.AddDays(-3));
+        Live.AppendNotifications([new JsonObject { ["id"] = "new" }], At);
+        Live.MarkOneRead("old", today);
+        // A week later the day of "old" is gone.
+        Assert.Equal(["new"], Live.MarkOneRead("new", today.AddDays(4)));
     }
 
     [Fact]

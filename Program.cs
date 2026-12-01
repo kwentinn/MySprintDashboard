@@ -184,16 +184,19 @@ app.MapGet("/api/events", async (HttpContext context) =>
     }
     catch (OperationCanceledException) { }
 });
-// The notifications of the last seven days and the time up to which they were read; POST .../read marks them read.
+// The notifications of the last seven days, the time up to which they were read and the ids read one by one;
+// POST .../read marks them read.
 app.MapGet("/api/notifications", () => Results.Content(Live.Notifications(DateOnly.FromDateTime(DateTime.Today)).ToJsonString(), "application/json"));
 // ?id= marks that one notification read, without it all of them are.
 app.MapPost("/api/notifications/read", (HttpRequest request) =>
 {
     if (request.Headers.Origin != Url || request.Headers["X-Dashboard"] != "1") return Results.StatusCode(403);
     string? id = request.Query["id"];
+    // The ids the server makes are 32 hexadecimal characters.
+    if (!string.IsNullOrEmpty(id) && !System.Text.RegularExpressions.Regex.IsMatch(id, "^[0-9a-f]{32}$")) return Results.BadRequest();
     var result = string.IsNullOrEmpty(id)
         ? new JsonObject { ["readUntil"] = Live.MarkRead(DateTimeOffset.Now), ["readIds"] = new JsonArray() }
-        : new JsonObject { ["readIds"] = new JsonArray(Live.MarkOneRead(id).Select(read => (JsonNode)JsonValue.Create(read)!).ToArray()) };
+        : new JsonObject { ["readIds"] = new JsonArray(Live.MarkOneRead(id, DateOnly.FromDateTime(DateTime.Today)).Select(read => (JsonNode)JsonValue.Create(read)!).ToArray()) };
     return Results.Content(result.ToJsonString(), "application/json");
 });
 

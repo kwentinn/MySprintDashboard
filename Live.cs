@@ -269,9 +269,16 @@ public static class Live
         File.AppendAllText(DayFile(DateOnly.FromDateTime(at.Date)), string.Concat(changes.Select(change => change.ToJsonString() + "\n")));
     }
 
-    // {readUntil, notifications}: the notifications of the last seven days, the newest first, and the time up to
-    // which they were read. A line that is not JSON (a write that was cut) is left out.
+    // {readUntil, readIds, notifications}: the notifications of the last seven days, the newest first, the time up to
+    // which they were read and the ids of the ones read one by one.
     public static JsonObject Notifications(DateOnly today)
+    {
+        var (readUntil, readIds) = LoadRead();
+        return new JsonObject { ["readUntil"] = readUntil, ["readIds"] = new JsonArray(readIds.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()), ["notifications"] = Stored(today) };
+    }
+
+    // The notifications of the last seven days, the newest first. A line that is not JSON (a write that was cut) is left out.
+    static JsonArray Stored(DateOnly today)
     {
         var notifications = new JsonArray();
         for (var day = today; day > today.AddDays(-DaysKept); day = day.AddDays(-1))
@@ -283,8 +290,7 @@ public static class Live
                 catch (System.Text.Json.JsonException) { }
             }
         }
-        var (readUntil, readIds) = LoadRead();
-        return new JsonObject { ["readUntil"] = readUntil, ["readIds"] = new JsonArray(readIds.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()), ["notifications"] = notifications };
+        return notifications;
     }
 
     // read.json: {until, ids}: what is read is everything up to `until` and the notifications whose id is in `ids`.
@@ -312,10 +318,13 @@ public static class Live
         return now.ToString("O");
     }
 
-    // One notification is read (the page opened what it leads to); the others keep their state. Returns the ids read.
-    public static List<string> MarkOneRead(string id)
+    // One notification is read (the page opened what it leads to); the others keep their state. Returns the ids read:
+    // the ones of notifications that were purged are forgotten.
+    public static List<string> MarkOneRead(string id, DateOnly today)
     {
         var (until, ids) = LoadRead();
+        var kept = Stored(today).Select(note => (string?)note?["id"]).ToHashSet();
+        ids = ids.Where(kept.Contains).ToList();
         if (!ids.Contains(id)) ids.Add(id);
         SaveRead(until, ids);
         return ids;
