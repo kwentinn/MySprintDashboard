@@ -25,7 +25,7 @@ $index = Join-Path $site 'index.html'
 
 # name, height, address (language, what to open, the page)
 $shots = @(
-    @{ Name = 'today';         Height = 1340; Address = '?lang=en' },
+    @{ Name = 'today';         Height = 1520; Address = '?lang=en' },
     @{ Name = 'notifications'; Height = 1000; Address = '?lang=en&demo=notifications' },
     @{ Name = 'pbi';           Height = 1120; Address = '?lang=en#pbi/1201/03-job-done' },
     @{ Name = 'pr';            Height = 1000; Address = '?lang=en#pr/4204/threads' },

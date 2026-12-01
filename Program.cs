@@ -273,6 +273,38 @@ app.MapPost("/api/questions/{action}", async (HttpRequest request, string action
     }
 });
 
+// Follow or stop following a PBI that is not mine ({action: "follow" | "unfollow", id}): the line of PBIs\Followed.md is
+// added or removed, and the PBI's folder is created or left alone. Same guard as the sessions.
+app.MapPost("/api/followed", async (HttpRequest request) =>
+{
+    if (request.Headers.Origin != Url || request.Headers["X-Dashboard"] != "1") return Results.StatusCode(403);
+    IResult Failure(string detail, int status = 400) => Results.Content(new JsonObject { ["detail"] = detail }.ToJsonString(), "application/json", statusCode: status);
+    try
+    {
+        using var reader = new StreamReader(request.Body);
+        var body = JsonNode.Parse(await reader.ReadToEndAsync())!;
+        var id = (int?)body["id"] ?? 0;
+        if (id is < 1 or > 999999999) return Failure("id is not a PBI number.");
+        switch ((string?)body["action"])
+        {
+            case "follow":
+                if (await WorkItemsAsync([id]) is not [{ } item]) return Failure($"#{id} was not found in Azure DevOps.", 404);
+                Followed.Follow(id, (string?)item["fields"]?["System.Title"] ?? $"PBI {id}", DateTimeOffset.Now);
+                break;
+            case "unfollow":
+                Followed.Unfollow(id, DateTimeOffset.Now);
+                break;
+            default:
+                return Results.NotFound();
+        }
+        return Results.Content(new JsonObject { ["id"] = id }.ToJsonString(), "application/json");
+    }
+    catch (Exception exception)
+    {
+        return Failure(exception.Message);
+    }
+});
+
 // The notifications live next to the application, not in the vault: they only serve this page.
 Live.Folder = Path.Combine(home, "notifications");
 _ = Live.RunAsync(app.Lifetime.ApplicationStopping);

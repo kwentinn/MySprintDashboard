@@ -41,7 +41,11 @@ public static class Ado
         var myItemsTask = MyWorkItemsAsync();
         var reviewsTask = ReviewsAsync();
         var sprintTask = CurrentSprintAsync();
+        var followedTask = FollowedOrNoneAsync();
         var (myItems, reviews) = (await myItemsTask, await reviewsTask);
+        // A PBI that became mine is in my PBIs, not in the ones I follow.
+        var mine = myItems.Select(item => (int)item["id"]!).ToHashSet();
+        var followed = (await followedTask).Where(card => !mine.Contains((int)card["id"]!)).ToArray();
 
         // Backlog order of my PBIs and of the work items linked to the PRs I review, sprint by sprint.
         var cards = myItems.Concat(reviews.SelectMany(pr => pr["workItems"]!.AsArray().Select(item => item!.AsObject()))).ToList();
@@ -55,7 +59,19 @@ public static class Ado
             ["currentSprint"] = await sprintTask,
             ["workItems"] = new JsonArray([.. myItems]),
             ["reviews"] = new JsonArray([.. reviews]),
+            ["followed"] = new JsonArray([.. followed]),
         };
+    }
+
+    // The PBIs I follow; a failure leaves them out of this reading, not the dashboard.
+    static async Task<JsonObject[]> FollowedOrNoneAsync()
+    {
+        try { return await Followed.CardsAsync(); }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine($"Followed PBIs: {exception.Message}");
+            return [];
+        }
     }
 
     // My open PBIs and bugs, each with the pull requests linked to it (Development section of the work item).

@@ -50,6 +50,18 @@
     </div>
     <div class="list" id="items"><div class="row placeholder"><span class="spinner"></span><span data-i18n="loadingPbis"></span></div></div>
   </section>
+  <section class="group">
+    <div class="head-row">
+      <h2><button class="chev" type="button" data-fold="followed" aria-expanded="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button><span data-i18n="followedTitle"></span> <span class="count" id="followedCount"></span> <span class="pill fresh fold-fresh" id="followedFresh" hidden></span></h2>
+      <form class="review-box" id="followForm" novalidate>
+        <label for="followId" data-i18n="followLabel"></label>
+        <input id="followId" inputmode="numeric" autocomplete="off" data-i18n-placeholder="followPlaceholder">
+        <button type="submit" id="followButton" data-i18n="followButton"></button>
+      </form>
+    </div>
+    <div class="toast" id="followedMessage" role="status" hidden></div>
+    <div class="list" id="followed"></div>
+  </section>
 </main>
 <section id="dailyView" class="wrap view" hidden>
   <div class="head-row">

@@ -159,6 +159,15 @@ public static class Live
         foreach (var pr in today["reviews"]?.AsArray() ?? [])
             PullRequest(pr!, (int?)pr!["workItems"]?.AsArray().FirstOrDefault()?["id"]);
 
+        // The PBIs I follow, which are not mine: what tells that they changed.
+        var followed = new JsonObject();
+        foreach (var item in today["followed"]?.AsArray() ?? [])
+            followed[$"{item!["id"]}"] = new JsonObject
+            {
+                ["title"] = (string?)item["title"], ["state"] = (string?)item["state"], ["iteration"] = (string?)item["iteration"],
+                ["assignedTo"] = (string?)item["assignedTo"], ["changedDate"] = (string?)item["changedDate"],
+            };
+
         var asked = new JsonObject();
         foreach (var question in questions)
         {
@@ -169,7 +178,7 @@ public static class Live
                 ["answers"] = answers.Count, ["lastAuthor"] = (string?)answers.LastOrDefault()?["author"],
             };
         }
-        return new JsonObject { ["items"] = items, ["pullRequests"] = pullRequests, ["files"] = files, ["questions"] = asked };
+        return new JsonObject { ["items"] = items, ["pullRequests"] = pullRequests, ["files"] = files, ["followed"] = followed, ["questions"] = asked };
     }
 
     // The notifications for what differs between two snapshots, each {id, at, source, kind, pbi, pr, title, ...}: the
@@ -204,6 +213,22 @@ public static class Live
         }
         foreach (var (key, old) in oldItems)
             if (!newItems.ContainsKey(key)) Notify("ado", "itemGone", int.Parse(key), null, Text(old, "title"));
+
+        // The PBIs I follow: the same changes, and who it is assigned to. One that was not followed at the last reading
+        // (just followed, or left out by a failed reading) says nothing; one that became mine is told with my PBIs.
+        foreach (var (key, item) in Part(after, "followed"))
+        {
+            if (Part(before, "followed")[key] is not { } old || newItems.ContainsKey(key)) continue;
+            var id = int.Parse(key);
+            var count = changes.Count;
+            if (Text(old, "state") != Text(item, "state"))
+                Notify("ado", "state", id, null, Text(item, "title")).With("from", Text(old, "state")).With("to", Text(item, "state"));
+            if (Text(old, "assignedTo") != Text(item, "assignedTo"))
+                Notify("ado", "assigned", id, null, Text(item, "title")).With("from", Text(old, "assignedTo")).With("to", Text(item, "assignedTo"));
+            if (Text(old, "iteration") != Text(item, "iteration"))
+                Notify("ado", "sprint", id, null, Text(item, "title")).With("from", Text(old, "iteration")).With("to", Text(item, "iteration"));
+            if (changes.Count == count && Text(old, "changedDate") != Text(item, "changedDate")) Notify("ado", "itemChanged", id, null, Text(item, "title"));
+        }
 
         // Pull requests, mine and the ones I review: votes, threads, CI, and what the author did on one I review.
         var (oldPrs, newPrs) = (Part(before, "pullRequests"), Part(after, "pullRequests"));

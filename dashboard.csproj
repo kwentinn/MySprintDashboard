@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The version of the dashboard, the only place it is written (see "Versions" in the README). Shown in the page's
          footer and at start. No commit hash after it. -->
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- As when this was a single-file app: fit for a native (AOT) publish, and the build says so when it stops being.
          publish.ps1 publishes without it (-p:PublishAot=false), which needs no C++ build tools. -->

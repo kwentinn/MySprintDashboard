@@ -19,6 +19,7 @@ to retake them.
 | `VaultStore.cs` | The vault: reports, PBI working files, and the record of the Claude sessions. |
 | `Search.cs` | The search in Azure DevOps and in the vault (see Search). |
 | `Live.cs` | The live updates: the reading every five minutes, what changed, the notifications (see Live updates). |
+| `Followed.cs` | The PBIs I follow without being assigned to them: `PBIs/Followed.md`, read and written (see Followed PBIs). |
 | `VaultQuestions.cs` | The questions of the vault, read and written (see Questions). |
 | `Claude.cs` | The Claude sessions: the terminal tab that runs one and its prompts. |
 | `Settings.cs` | Reads `dashboard.settings.json`. |
@@ -173,6 +174,35 @@ Chips next to the "My PBIs" title, one per sprint of my PBIs, then **All**. Seve
 The choice is kept in the browser (`localStorage`); a sprint that no longer has PBIs drops out of it. PBIs without a
 sprint get a **No sprint** chip. The filter only applies to my PBIs: the code reviews stay visible whatever their
 sprint, and the counters in the header follow what is shown.
+
+### Followed PBIs
+
+A section under My PBIs for PBIs that are not assigned to me but that I want to keep an eye on (another team's PBI
+that mine depends on, for instance). They are not in what is to do: no status, no action button, not in the counts
+of the "To do now" strip (which hide the section when it filters).
+
+![The followed PBIs, under My PBIs](docs/today.png)
+
+The list is the vault file `PBIs/Followed.md`, one line per PBI: the link to its folder, then my note after a dash.
+
+```markdown
+- [[PBIs/pbi-244441/pbi-244441|#244441]] - Needed before #1187 can ship the export. Ask Marc when the API is ready.
+```
+
+- **Follow**: the box in the section header (a PBI number), or **Follow** on a search result that is a PBI or a bug not
+  mine. The server checks the PBI exists in Azure DevOps, adds its line to `Followed.md` (the file is created when
+  missing), creates its folder `PBIs/pbi-<id>/` with a hub note when there is none, and adds a line under `## Followed`
+  of `PBIs/PBIs.md` when that file exists. Existing folders and hub notes are left as they are.
+- **My note**: written in Obsidian, after the link. The page reads the file at each reading (every five minutes, or
+  the refresh button) and shows the note on the card and on the PBI's page.
+- **Unfollow**: removes only the PBI's line, with its note, and leaves the folder in the vault. A PBI with a note asks
+  for a second click first. A line can also be deleted by hand.
+- A card shows the PBI's state in Azure DevOps, who it is assigned to, the last activity and the note. The PBI's page
+  opens like any other (description, history, working files of its folder).
+- **Notifications**: a followed PBI tells in the bell when its state, its assignee or its sprint changes, or when
+  Azure DevOps says it changed (a comment, the description, a link). The first reading after following says nothing. A
+  followed PBI that gets assigned to me moves to My PBIs.
+- A line may also be written by hand as `- #244441 - note` or `- 244441`: it is read the same.
 
 ### Daily tab
 

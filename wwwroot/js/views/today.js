@@ -3,6 +3,7 @@ import { hooks, shared } from "../state.js";
 import { itemAction, itemActivity, itemWaitingFor, prAction, prWaitingFor, rank, signals } from "../status.js";
 import { t } from "../texts.js";
 import { aged, cap, esc, latest, orderPill, pill, statusOf } from "../util.js";
+import { followMessage, pendingUnfollow } from "./followed.js";
 import { noteLine, noteSummary } from "./notifications.js";
 
 // Who the item waits for, when it is known ("Waiting for Dan").
@@ -108,6 +109,36 @@ function fill(id, rows, empty) {
   return rows;
 }
 
+// A PBI I follow, as a row or a card like my own, but nothing is asked of me: no status, no action. It shows its state in
+// Azure DevOps, who it is assigned to and my note (the text after its link in PBIs\Followed.md).
+function followedRow(item) {
+  const note = noteSummary("pbi", item.id);
+  const unfollow = `<button class="link" data-unfollow="${item.id}" ${item.myNote ? 'data-note="1"' : ""} title="${esc(t("unfollowTitle"))}">${esc(t(pendingUnfollow() === item.id ? "unfollowConfirm" : "unfollow"))}</button>`;
+  const assigned = item.missing ? "" : item.assignedTo ? t("assignedTo")(item.assignedTo) : t("unassigned");
+  const mine = item.myNote ? `<span class="muted">${esc(t("myNote"))} ·</span> ${esc(item.myNote)}` : `<span class="muted">${esc(t("noNote"))}</span>`;
+  const common = { status: "", pillText: item.missing ? t("followedMissing") : item.state, title: item.title, href: `#pbi/${item.id}`, primary: unfollow };
+  return { activity: itemActivity(item), fresh: !!note,
+    html: rowHtml({ ...common, meta: [`#${item.id}`, item.area, item.type, assigned].filter(Boolean).map(esc).join(" · ") + ` · ${aged(item.changedDate, t("changed"))}`, line: mine, extra: noteLine("pbi", item.id) }),
+    card: cardHtml({ ...common, ref: [`#${item.id}`, item.area].filter(Boolean).map(esc).join(" · "), line: esc(assigned), extra: `<div class="card-note">${mine}</div>`, foot: aged(item.changedDate, t("changed")), note }) };
+}
+
+// The section of the followed PBIs: the last changed first. It leaves when the strip filters, which is about what is to do.
+function renderFollowed() {
+  const rows = (shared.lastData.followed ?? []).map(followedRow).sort((a, b) => (b.activity ?? "").localeCompare(a.activity ?? ""));
+  const list = document.getElementById("followed");
+  list.classList.toggle("cards", viewMode === "cards");
+  list.innerHTML = rows.length ? rows.map(row => viewMode === "cards" ? row.card : row.html).join("") : `<div class="empty">${esc(t("followedEmpty"))}</div>`;
+  list.closest(".group").hidden = !!filter;
+  document.getElementById("followedCount").textContent = `· ${rows.length}`;
+  const fresh = rows.filter(row => row.fresh).length, badge = document.getElementById("followedFresh");
+  badge.hidden = !fresh;
+  badge.textContent = t("updatedCount")(fresh);
+  const { message, failed } = followMessage(), box = document.getElementById("followedMessage");
+  box.hidden = !message;
+  box.textContent = message;
+  box.classList.toggle("bad", failed);
+}
+
 // Sprint filter on my PBIs: one chip per sprint, several can be on. An empty selection means all sprints. It starts
 // on the current sprint and is kept in localStorage; a sprint that no longer has PBIs drops out.
 let selectedSprints = null;
@@ -149,6 +180,7 @@ export function renderToday() {
   if (filter && !everything.some(cats.find(cat => cat.key === filter).test)) filter = null;
   fill("reviews", reviews, t("emptyReviews"));
   fill("items", mine, t(shared.lastData.workItems.length ? "emptyFilter" : "emptyItems"));
+  renderFollowed();
 
   const count = status => everything.filter(row => row.status === status).length;
   const legend = [["TODO", "todo"], ["WIP", "wip"], ["WAIT", "wait"], ["OK", "done"]]

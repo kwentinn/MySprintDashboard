@@ -144,7 +144,15 @@ Asked to the PO while the invoice rules were written.
       files: { "00-status": status(1210, 26 * 60, "02-analysis", "Write the analysis once Eve has answered", "Eve's answer on the numbering (Q1)", "Waiting for the numbering rule before anything is written.") } }),
   ];
   const reviews = [prs[4220], prs[4211], prs[4204], prs[4198]];
-  const today = () => ({ generatedAt: new Date().toISOString(), currentSprint: sprint, workItems, reviews });
+  // The PBIs followed: not mine, so no status; my note is the text after the link in PBIs/Followed.md.
+  const followed = [
+    item({ id: 244441, title: "Supplier portal: bulk upload of certificates", state: "Active", assignedTo: "Marc", area: "Platform", iteration: "Sprint 12", changedDate: ago(140), followed: true,
+      myNote: "Needed before #1187 can ship the export. Ask Marc when the API is ready." }),
+    item({ id: 244902, title: "Gateway: raise the rate limit for partner apps", state: "On Hold", assignedTo: "Nadia", area: "Gateway", iteration: "Sprint 12", changedDate: ago(5 * 1440), followed: true,
+      myNote: "Blocks the answer on the 10 000 rows cap." }),
+    item({ id: 243870, title: "Audit log: keep the actor of a deleted order", state: "Done", assignedTo: "Marc", area: "Platform", iteration: "Sprint 11", changedDate: ago(9 * 1440), followed: true, myNote: "" }),
+  ];
+  const today = () => ({ generatedAt: new Date().toISOString(), currentSprint: sprint, workItems, reviews, followed });
 
   // ---------------------------------------------------------------- questions
   const question = (n, slug, fields) => ({
@@ -175,6 +183,7 @@ Asked to the PO while the invoice rules were written.
     note(8, { kind: "threadsOpened", pbi: 1187, pr: 4190, title: "Orders export endpoint", count: 1, open: 1 }),
     note(8, { kind: "push", pbi: 1201, pr: 4211, title: "Orders: answer 409 for the invoice of an unpaid order" }),
     note(55, { source: "vault", kind: "answer", pbi: 1201, title: "Q3 - Should a refunded order still offer its invoice?", who: "Eve", state: "waiting", file: "PBIs/pbi-1201/questions/q03-refunded-order.md" }),
+    note(140, { kind: "state", pbi: 244441, title: "Supplier portal: bulk upload of certificates", from: "New", to: "Active" }),
     note(190, { kind: "vote", pbi: 1201, pr: 4215, title: "Invoice PDF endpoint", who: "Bob", vote: 10 }),
     note(26 * 60, { source: "vault", kind: "file", pbi: 1210, file: "PBIs/pbi-1210/00-status.md" }),
   ];
@@ -244,6 +253,7 @@ Asked to the PO while the invoice rules were written.
       return new Response(null, { status: 204 });
     }
     switch (url.pathname) {
+      case "/api/version": return json({ version: "1.1.0" });
       case "/api/today": return json(today());
       case "/api/daily": return json(daily());
       case "/api/questions": return json(questions);

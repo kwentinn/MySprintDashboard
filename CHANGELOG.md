@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org); how to bump one is in
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+- Followed PBIs: a section under My PBIs for PBIs that are not assigned to me, kept in the vault file
+  `PBIs/Followed.md` (one line per PBI, my note after the link, written in Obsidian). Follow from a box or from a
+  search result, unfollow without touching the PBI's folder. Not part of what is to do; notifications when they change.
+
 ## [1.0.0] - 2026-12-01
 
 The dashboard as it stands when versions start.

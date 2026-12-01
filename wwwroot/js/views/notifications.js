@@ -109,7 +109,7 @@ export function liveHtml() {
 function noteHref(note) {
   const data = shared.lastData;
   if (note.pr && [...data?.reviews ?? [], ...(data?.workItems ?? []).flatMap(item => item.pullRequests)].some(pr => pr.id === note.pr)) return `#pr/${note.pr}`;
-  if (note.pbi && data?.workItems.some(item => item.id === note.pbi)) return `#pbi/${note.pbi}${note.kind.startsWith("question") || note.kind === "answer" ? "/06-open-questions" : ""}`;
+  if (note.pbi && [...data?.workItems ?? [], ...data?.followed ?? []].some(item => item.id === note.pbi)) return `#pbi/${note.pbi}${note.kind.startsWith("question") || note.kind === "answer" ? "/06-open-questions" : ""}`;
   return "";
 }
 

@@ -262,3 +262,8 @@ mark { background: #fff0b8; color: inherit; padding: 0 2px; border-radius: 3px; 
 .dot { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; display: grid; place-items: center; cursor: help; }
 .dot::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .chev svg { transition: none; } }
+
+/* Followed PBIs: the message after following or not, and my note on a card. */
+.toast { padding: 8px 14px; border-radius: 8px; background: var(--ok-bg); color: var(--ok); font-size: 13px; }
+.toast.bad { background: var(--bad-bg); color: var(--bad); }
+.card-note { font-size: 13px; color: var(--soft); border-left: 2px solid var(--control); padding-left: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

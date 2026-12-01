@@ -1,5 +1,6 @@
 import { claudeButton, docLink, implemented, pbiPrimary, resumeThreadsButton, threadsButton } from "../claude.js";
 import { shared } from "../state.js";
+import { pendingUnfollow } from "./followed.js";
 import { itemAction, itemActivity, prAction, signals, votesText } from "../status.js";
 import { t } from "../texts.js";
 import { aged, cap, esc, markdown, orderPill, pbiSteps, pill, safeHtml, shortDateTime, statusOf } from "../util.js";
@@ -12,10 +13,11 @@ export function renderPbi() {
   if (!shared.pbiRoute) return;
   const view = document.getElementById("pbiView");
   if (!shared.lastData) { view.innerHTML = pagePlaceholder(); return; }
-  const item = shared.lastData.workItems.find(workItem => workItem.id === shared.pbiRoute.id);
+  // My PBI, or one I follow (which is not mine: no status, no action, only my note).
+  const item = [...shared.lastData.workItems, ...shared.lastData.followed ?? []].find(workItem => workItem.id === shared.pbiRoute.id);
   if (!item) { view.innerHTML = `<div>${backLink()}</div><div class="empty">${esc(t("pbiNotFound")(shared.pbiRoute.id))}</div>`; return; }
 
-  const [status] = itemAction(item);
+  const [status] = item.followed ? [""] : itemAction(item);
   const state = statusOf(item), keptForm = formValues(view);
   const tabs = [...pbiSteps, ...(item.pullRequests.length ? ["pr"] : []), "history"];
   const tab = tabs.includes(shared.pbiRoute.tab) ? shared.pbiRoute.tab
@@ -36,20 +38,23 @@ export function renderPbi() {
 
   view.innerHTML = `<div class="links">${backLink()}<a href="${esc(item.url)}" target="_blank" style="margin-left:auto">${esc(t("openInAdo"))}</a></div>
     <div class="pbi-head">
-      <div class="row-meta">${orderPill(item.backlogOrder, item.iteration)}${pill(status, t("statusNames")[status])}
+      <div class="row-meta">${orderPill(item.backlogOrder, item.iteration)}${pill(status, item.followed ? item.state : t("statusNames")[status])}
         <span>${[`#${item.id}`, item.type, item.iteration, item.state, item.tags, aged(itemActivity(item), t("lastActivity"))].filter(Boolean).map(esc).join(" · ")}</span></div>
       <h1>${esc(item.title)}</h1>
     </div>
     ${description ? `<div class="desc-block"><div class="label">${esc(t("description"))}</div>
       <div class="desc markdown ${shared.descOpen ? "open" : ""}">${safeHtml(description)}</div>
       <div><button class="link" data-desc-toggle aria-expanded="${shared.descOpen}">${esc(t(shared.descOpen ? "descLess" : "descMore"))}</button></div></div>` : ""}
-    <section class="row banner"><div class="row-text">
+    ${item.followed ? `<section class="row banner"><div class="row-text">
+        <div class="label">${esc(t("myNote"))} · ${esc(item.assignedTo ? t("assignedTo")(item.assignedTo) : t("unassigned"))}</div>
+        <div class="next">${item.myNote ? esc(item.myNote) : `<span class="muted">${esc(t("noNote"))}</span>`}</div></div>
+      <span class="row-actions"><button class="link" data-unfollow="${item.id}" ${item.myNote ? 'data-note="1"' : ""} title="${esc(t("unfollowTitle"))}">${esc(t(pendingUnfollow() === item.id ? "unfollowConfirm" : "unfollow"))}</button></span></section>` : `<section class="row banner"><div class="row-text">
         ${state ? `<div class="label">${aged(state.fields.updated || state.file.updated, t("nextHead"))}</div>
           <div class="next">${esc(state.fields.next || firstLine)}</div>
           <div class="${state.fields.blockedBy ? "bad" : "muted"}">${state.fields.blockedBy ? `${esc(t("blockedBy"))} ${esc(state.fields.blockedBy)}` : esc(t("notBlocked"))}
             · ${docLink(`pbi:${item.id}:00-status`, t("readStatus"))}</div>`
           : `<div class="muted">${esc(t("noStatus"))}</div>`}</div>
-      <span class="row-actions">${item.lastSession && !implemented(item) ? claudeButton("pbi", item.id, "claudePbi", "", "link") : ""}${pbiPrimary(item, "primary")}</span></section>
+      <span class="row-actions">${item.lastSession && !implemented(item) ? claudeButton("pbi", item.id, "claudePbi", "", "link") : ""}${pbiPrimary(item, "primary")}</span></section>`}
     <div class="steptabs" role="tablist">${tabs.map(tabLink).join("")}</div>
     ${tab === "pr" ? pullRequestsPanel(item) : tab === "history" ? historyPanel(item) : tab === "06-open-questions" ? questionsPanel(item) : stepPanel(item, tab)}`;
   restoreForm(view, keptForm);

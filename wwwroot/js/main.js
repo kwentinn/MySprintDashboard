@@ -9,6 +9,7 @@ import { renderPbi } from "./views/pbi.js";
 import { renderPr } from "./views/pr.js";
 import { closeQuestionForm, loadQuestions, questionClick, renderQuestions, updateQuestionsTab } from "./views/questions.js";
 import { loadSearch, renderSearch, rerunSearch, searchClick } from "./views/search.js";
+import { followClick } from "./views/followed.js";
 import { homeClick, renderToday, toggleSprint, updateReviewPlaceholder } from "./views/today.js";
 
 // The page: it loads the data, keeps it fresh, reads the address and draws the views (views/*.js).
@@ -160,6 +161,7 @@ document.addEventListener("click", e => {
   searchClick(e);
   notificationClick(e);
   homeClick(e);
+  followClick(e);
 });
 
 // The views call these without importing this file.
@@ -167,7 +169,7 @@ document.addEventListener("click", e => {
 Object.assign(hooks, { load: () => load(true), render, renderPbi });
 translatePage();
 // The version of the server, at the foot of the page.
-fetch("/api/version").then(response => response.json()).then(({ version }) => { document.getElementById("version").textContent = `MySprintDashboard v${version}`; }).catch(() => { });
+fetch("/api/version").then(response => response.json()).then(({ version }) => { if (version) document.getElementById("version").textContent = `MySprintDashboard v${version}`; }).catch(() => { });
 load();
 loadNotifications();
 connectLive(() => load());

@@ -215,4 +215,32 @@ public sealed class LiveTests : IDisposable
         Assert.Equal(["2026-11-20.jsonl", "2026-11-26.jsonl", "notes.jsonl", "read.json", "snapshot.json"],
             Directory.GetFiles(Live.Folder).Select(Path.GetFileName).Order());
     }
+
+    // A PBI I follow, which is not mine, in a reading.
+    static JsonObject Followed(string state = "Active", string? assignedTo = "Marc", string iteration = "Sprint 12", string changed = "2026-11-25T09:00:00Z") =>
+        new() { ["id"] = 244441, ["title"] = "Supplier portal", ["state"] = state, ["assignedTo"] = assignedTo, ["iteration"] = iteration, ["changedDate"] = changed };
+
+    static List<JsonObject> FollowedChanges(JsonObject? before, JsonObject? after) =>
+        Live.Changes(Live.Snapshot(Today(today => { if (before is not null) today["followed"] = new JsonArray(before); }), []),
+            Live.Snapshot(Today(today => { if (after is not null) today["followed"] = new JsonArray(after); }), []), At);
+
+    [Fact]
+    public void A_followed_pbi_tells_its_state_its_assignee_its_sprint_or_that_it_changed()
+    {
+        Assert.Equal(["source=ado kind=state pbi=244441 from=Active to=Done"], FollowedChanges(Followed(), Followed("Done")).Select(Line));
+        Assert.Equal(["source=ado kind=assigned pbi=244441 from=Marc to=Nadia"], FollowedChanges(Followed(), Followed(assignedTo: "Nadia")).Select(Line));
+        Assert.Equal(["source=ado kind=assigned pbi=244441 from=Marc"], FollowedChanges(Followed(), Followed(assignedTo: null)).Select(Line));
+        Assert.Equal(["source=ado kind=sprint pbi=244441 from=Sprint 12 to=Sprint 13"], FollowedChanges(Followed(), Followed(iteration: "Sprint 13")).Select(Line));
+        var changed = Assert.Single(FollowedChanges(Followed(), Followed(changed: "2026-11-26T09:41:00Z")));
+        Assert.Equal("source=ado kind=itemChanged pbi=244441", Line(changed));
+        Assert.Equal("Supplier portal", (string?)changed["title"]);
+        Assert.Empty(FollowedChanges(Followed(), Followed()));
+    }
+
+    [Fact]
+    public void A_pbi_that_was_not_followed_a_moment_ago_or_is_not_any_more_tells_nothing()
+    {
+        Assert.Empty(FollowedChanges(null, Followed()));
+        Assert.Empty(FollowedChanges(Followed(), null));
+    }
 }

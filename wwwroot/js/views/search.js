@@ -60,11 +60,16 @@ export function renderSearch() {
   // pull requests of a PBI, so not a Feature or a Test Suite); any other opens in Azure DevOps.
   const itemRow = item => {
     const mine = shared.lastData?.workItems.some(workItem => workItem.id === item.id);
+    const followed = !mine && shared.lastData?.followed?.some(workItem => workItem.id === item.id);
+    // A PBI or bug that is not mine can be followed (its page is then here too).
+    const followable = !mine && !followed && /^(product backlog item|bug)$/i.test(item.type);
+    if (followed) return row(pill("", t("followedPill")), [`#${item.id}`, item.iteration, item.state, item.assignedTo].filter(Boolean).map(esc).join(" · "),
+      mark(item.title), `#pbi/${item.id}`, where(item), `<a class="btn" href="#pbi/${item.id}">${esc(t("details"))}</a>`);
     return row(pill(mine ? "WAIT" : "", mine ? t("searchMine")(item.type) : item.type),
       [`#${item.id}`, item.iteration, item.state, item.assignedTo].filter(Boolean).map(esc).join(" · "),
       mark(item.title), mine ? `#pbi/${item.id}` : "", where(item),
       mine ? `<a class="btn" href="#pbi/${item.id}">${esc(t("details"))}</a>`
-        : `${/^(product backlog item|bug)$/i.test(item.type) ? claudeButton("pbi-review", item.id, "claudeReview") : ""}${adoLink(item.url)}`);
+        : `${/^(product backlog item|bug)$/i.test(item.type) ? claudeButton("pbi-review", item.id, "claudeReview") : ""}${followable ? `<button class="link" data-follow="${item.id}">${esc(t("followAction"))}</button>` : ""}${adoLink(item.url)}`);
   };
   // A pull request the dashboard already shows opens its page; another active one can be reviewed with Claude, which
   // adds me to its reviewers.
@@ -111,7 +116,7 @@ document.getElementById("searchForm").onsubmit = event => {
   if (!query) return;
   const number = /^(#|!|pr\s*)?(\d+)$/i.exec(query), id = number && Number(number[2]);
   const pullRequest = number && number[1] && number[1] !== "#";
-  if (id && !pullRequest && shared.lastData?.workItems.some(item => item.id === id)) { location.hash = `#pbi/${id}`; return; }
+  if (id && !pullRequest && [...shared.lastData?.workItems ?? [], ...shared.lastData?.followed ?? []].some(item => item.id === id)) { location.hash = `#pbi/${id}`; return; }
   if (id && pullRequest && [...shared.lastData?.reviews ?? [], ...(shared.lastData?.workItems ?? []).flatMap(item => item.pullRequests)].some(pr => pr.id === id)) { location.hash = `#pr/${id}`; return; }
   searchData = null;
   if (location.hash === `#search/${encodeURIComponent(query)}`) loadSearch(query);
