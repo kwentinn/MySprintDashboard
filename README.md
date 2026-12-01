@@ -23,6 +23,7 @@ to retake them.
 | `Claude.cs` | The Claude sessions: the terminal tab that runs one and its prompts. |
 | `Settings.cs` | Reads `dashboard.settings.json`. |
 | `docs/` | The screenshots of this README, and `demo/`: the fictional data and the script that retake them (see Screenshots). |
+| `CHANGELOG.md` | What each version holds (see Versions). |
 | `tests/` | The tests of the vault's questions, on a temporary folder (see Tests). |
 | `wwwroot/` | The page, plain HTML, CSS and JavaScript with no build step: `index.html` (the markup), `css/app.css` (the styles) and `js/` (the script, as modules: see The page's script). The server serves this folder and nothing else; the browser asks for each file again on every load, so you can edit them without restarting the server. |
 | `dashboard.settings.json` | The settings of this machine (not committed): copy `dashboard.settings.example.json` and fill it in (below). |
@@ -531,6 +532,25 @@ A view never imports `main.js`. When it needs the page to do something (load the
 the PBI page), it calls `hooks.load()`, `hooks.render()` or `hooks.renderPbi()`, which `main.js` fills in when it
 starts. A variable several modules set is a field of `shared`; one a single module sets is exported by that module
 and read by the others.
+
+## Versions
+
+The version is `<Version>` in `dashboard.csproj`, the only place it is written. The page shows it at its foot
+(`MySprintDashboard v1.0.0`), the server prints it at start and `GET /api/version` returns it. It is 1.0.0 since
+2026-12-01. `CHANGELOG.md` says what each version holds.
+
+A change that reaches `main` and that someone using the dashboard can see or must act on bumps the version, in the
+same commit as the change:
+
+| Bump | When | Example |
+| :--- | :--- | :------ |
+| patch (1.0.1) | a fix, no new behavior | the notification dot that did not show |
+| minor (1.1.0) | a new feature, nothing to change on the user's side | the Cards view |
+| major (2.0.0) | something the user must change: the settings file, the vault's file formats, a removed feature | a new required setting |
+
+Documentation, tests and screenshots alone do not bump. To release: change `<Version>`, move the `[Unreleased]` notes
+of `CHANGELOG.md` under the new version with its date, commit, merge to `main`, then tag the merge `v1.1.0` and push
+the tag. Run `publish.ps1` to get the version in the executable.
 
 ## Tests
 

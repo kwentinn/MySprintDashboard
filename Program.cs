@@ -40,6 +40,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls(Url);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 var app = builder.Build();
+// The version of dashboard.csproj, read from the assembly (it works in a native build too).
+var version = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Program).Assembly)?.InformationalVersion ?? "0.0.0";
 
 // The page: index.html at "/", and the files it names (css, js) from the same folder, the only one served. The
 // browser asks again on each load (no-cache), so an edit shows without a restart.
@@ -55,6 +57,7 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
 });
 var page = Path.Combine(web, "index.html");
+app.MapGet("/api/version", () => Results.Content(new JsonObject { ["version"] = version }.ToJsonString(), "application/json"));
 app.MapGet("/", () => Results.Content(File.ReadAllText(page), "text/html; charset=utf-8"));
 // The data of the Today view: the last reading when it is under five minutes old, a new one otherwise or with ?refresh=1.
 app.MapGet("/api/today", async (HttpRequest request) =>
@@ -274,7 +277,7 @@ app.MapPost("/api/questions/{action}", async (HttpRequest request, string action
 Live.Folder = Path.Combine(home, "notifications");
 _ = Live.RunAsync(app.Lifetime.ApplicationStopping);
 
-Console.WriteLine($"Dashboard on {Url} (Ctrl+C to stop)");
+Console.WriteLine($"Dashboard {version} on {Url} (Ctrl+C to stop)");
 if (standalone)
     app.Lifetime.ApplicationStarted.Register(() =>
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Url) { UseShellExecute = true }));

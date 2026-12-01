@@ -1,0 +1,20 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org); how to bump one is in "Versions" of the README. Newest first.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-01
+
+The dashboard as it stands when versions start.
+
+- Today tab: a "To do now" strip that counts and filters, the pull requests to review and my PBIs as cards or rows
+  (List | Cards switch), foldable sections, who an item waits for, a dot for unread updates.
+- Live updates: the server reads Azure DevOps and the vault every 5 minutes and pushes the changes (server-sent
+  events); notifications kept 7 days next to the application, read one by one or all at once; a banner and a bell.
+- Questions: one vault file per question, written by the forms of the page.
+- Search in Azure DevOps and in the vault; reader of the vault's Markdown files.
+- Daily tab with its AI summary, PBI and pull request pages, Claude sessions (reviews, steps, status).
+- Ages in minutes, hours or days, with the date and time on hover.
+- The server is its own project (`dashboard.csproj`, tests in `tests/`), the page is split in native ES modules, and
+  `publish.ps1` publishes into `publish\`.

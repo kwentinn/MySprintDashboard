@@ -166,6 +166,8 @@ document.addEventListener("click", e => {
 // A view asks for a load after it changed something (a session started): a new reading, not the last one.
 Object.assign(hooks, { load: () => load(true), render, renderPbi });
 translatePage();
+// The version of the server, at the foot of the page.
+fetch("/api/version").then(response => response.json()).then(({ version }) => { document.getElementById("version").textContent = `MySprintDashboard v${version}`; }).catch(() => { });
 load();
 loadNotifications();
 connectLive(() => load());
