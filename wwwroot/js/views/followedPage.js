@@ -103,9 +103,9 @@ function textForm(kind, item, text, extra = "") {
 function contextPanel(item) {
   const context = note(item, "context");
   if (editing === "context") return textForm("context", item, context?.body ?? "");
-  return `<section class="row pad panel">${fileBar(item, "context.md", context)}
-    ${context ? markdownBox(item, context.body) : `<p class="muted">${esc(t("fpContextEmpty"))}</p>`}
-    <div class="row-actions">${button('data-fp-edit="context"', t("fpEdit"))}</div></section>`;
+  return `<section class="row panel">${fileBar(item, "context.md", context)}
+    ${context ? markdownBox(item, context.body) : `<div class="fp-body"><p class="muted">${esc(t("fpContextEmpty"))}</p></div>`}
+    <div class="fp-body"><div class="row-actions">${button('data-fp-edit="context"', t("fpEdit"))}</div></div></section>`;
 }
 
 const oursOf = item => (note(item, "impact")?.fields.ours ?? "").match(/\d+/g)?.map(Number) ?? [];
@@ -119,12 +119,12 @@ function impactPanel(item) {
       <label>${esc(t("fpOurPbis"))}<input name="ours" value="${esc(ours.join(", "))}" inputmode="numeric" placeholder="1187, 1219"></label></div>`);
   }
   const mine = id => shared.lastData.workItems.find(workItem => workItem.id === id) ?? shared.lastData.followed?.find(workItem => workItem.id === id);
-  return `<section class="row pad panel">${fileBar(item, "impact.md", impact)}
-    <div class="row-meta">${impactPill(item)}<span class="muted">${esc(t("fpImpactHelp")[level || "unset"])}</span></div>
-    ${impact?.body ? markdownBox(item, impact.body) : `<p class="muted">${esc(t("fpImpactEmpty"))}</p>`}
-    <div><div class="label">${esc(t("fpOurPbis"))}</div>
+  return `<section class="row panel">${fileBar(item, "impact.md", impact)}
+    <div class="fp-body"><div class="row-meta">${impactPill(item)}<span class="muted">${esc(t("fpImpactHelp")[level || "unset"])}</span></div></div>
+    ${impact?.body ? markdownBox(item, impact.body) : `<div class="fp-body"><p class="muted">${esc(t("fpImpactEmpty"))}</p></div>`}
+    <div class="fp-body"><div><div class="label">${esc(t("fpOurPbis"))}</div>
       ${ours.length ? `<ul class="fp-list">${ours.map(id => `<li><a href="#pbi/${id}">#${id}</a>${mine(id) ? ` ${esc(mine(id).title)}` : ""}</li>`).join("")}</ul>` : `<span class="muted">${esc(t("fpNoOurPbis"))}</span>`}</div>
-    <div class="row-actions">${button('data-fp-edit="impact"', t("fpEdit"))}</div></section>`;
+    <div class="row-actions">${button('data-fp-edit="impact"', t("fpEdit"))}</div></div></section>`;
 }
 
 // ------------------------------------------------------------ comments
@@ -134,7 +134,7 @@ function commentsPanel(item) {
   return `<form class="row pad fp-form" data-keep data-fp="comment">
       <label>${esc(t("fpAddComment"))}<textarea name="text" rows="4" placeholder="${esc(t("fpCommentPlaceholder"))}"></textarea></label>
       <div class="row-actions"><button type="submit" class="primary">${esc(t("fpAdd"))}</button></div></form>
-    ${list.length ? `<section class="row pad panel">${fileBar(item, "comments.md", note(item, "comments"))}<div class="fp-list">${list.map(entry => `<div class="fp-entry">
+    ${list.length ? `<section class="row">${fileBar(item, "comments.md", note(item, "comments"))}<div class="fp-body fp-list">${list.map(entry => `<div class="fp-entry">
       <time>${esc(shortDateTime(entry.date))}</time>${markdownBox(item, entry.text)}</div>`).join("")}</div></section>` : `<div class="empty">${esc(t("fpNoComments"))}</div>`}`;
 }
 

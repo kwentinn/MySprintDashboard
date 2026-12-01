@@ -283,4 +283,7 @@ mark { background: #fff0b8; color: inherit; padding: 0 2px; border-radius: 3px; 
 .fp-summary { color: var(--soft); }
 .fp-files { font-size: 13px; }
 .fp-entry { border-left: 3px solid var(--control); padding-left: 12px; }
-.fp-entry time { font-size: 12px; color: var(--muted); }
+.fp-entry time { font-size: 12px; color: var(--muted); }
+.fp-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.fp-body + .fp-body { padding-top: 0; }
+.fp-entry .markdown { padding: 0; }
