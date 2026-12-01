@@ -94,7 +94,7 @@ public static class Followed
     }
 
     // Rewrites a file through `change`, keeping its line endings, and sets `updated` in its frontmatter.
-    static void Edit(string path, Func<string, string> change, string stamp)
+    internal static void Edit(string path, Func<string, string> change, string stamp)
     {
         var raw = File.ReadAllText(path);
         var crlf = raw.Contains("\r\n");
@@ -110,7 +110,7 @@ public static class Followed
         var followed = Read();
         if (followed.Count == 0) return [];
         var items = (await WorkItemsAsync(followed.Select(entry => entry.Id).ToList())).ToDictionary(item => (int)item["id"]!);
-        return await Task.WhenAll(followed.Select(async entry =>
+        var cards = await Task.WhenAll(followed.Select(async entry =>
         {
             JsonObject card;
             if (items.TryGetValue(entry.Id, out var item))
@@ -131,7 +131,51 @@ public static class Followed
             card["sessions"] = new JsonArray();
             card["followed"] = true;
             card["myNote"] = entry.Note;
+            // What I keep in the PBI's folder: context, comments, impact, documents.
+            card["notes"] = FollowedNotes.Read(entry.Id);
             return card;
         }));
+        await AddLinkedAsync(cards, items);
+        return cards;
+    }
+
+    static readonly Dictionary<string, string> LinkNames = new()
+    {
+        ["System.LinkTypes.Related"] = "Related", ["System.LinkTypes.Hierarchy-Forward"] = "Child", ["System.LinkTypes.Hierarchy-Reverse"] = "Parent",
+        ["System.LinkTypes.Dependency-Forward"] = "Successor", ["System.LinkTypes.Dependency-Reverse"] = "Predecessor",
+    };
+
+    // The work items each PBI is linked to in Azure DevOps (related, parent, child, predecessor, successor), as
+    // `linked`: one more reading for all of them. A failure leaves the lists empty.
+    static async Task AddLinkedAsync(JsonObject[] cards, Dictionary<int, JsonNode> items)
+    {
+        var links = cards.ToDictionary(card => (int)card["id"]!, card => items.TryGetValue((int)card["id"]!, out var item)
+            ? (item["relations"]?.AsArray() ?? []).Select(relation => (Kind: LinkNames.GetValueOrDefault((string?)relation!["rel"] ?? ""),
+                Match: Regex.Match(Uri.UnescapeDataString((string?)relation["url"] ?? ""), @"/workItems/(\d+)$", RegexOptions.IgnoreCase)))
+                .Where(link => link.Kind is not null && link.Match.Success).Select(link => (Id: int.Parse(link.Match.Groups[1].Value), Kind: link.Kind!)).ToList()
+            : []);
+        foreach (var card in cards) card["linked"] = new JsonArray();
+        var ids = links.Values.SelectMany(list => list.Select(link => link.Id)).Distinct().Take(190).ToList();
+        if (ids.Count == 0) return;
+        try
+        {
+            var found = (await WorkItemsAsync(ids)).ToDictionary(item => (int)item["id"]!);
+            foreach (var card in cards)
+                foreach (var (id, kind) in links[(int)card["id"]!])
+                    if (found.TryGetValue(id, out var linked))
+                    {
+                        var fields = linked["fields"]!;
+                        ((JsonArray)card["linked"]!).Add((JsonNode)new JsonObject
+                        {
+                            ["id"] = id, ["kind"] = kind, ["title"] = (string?)fields["System.Title"], ["type"] = (string?)fields["System.WorkItemType"],
+                            ["state"] = (string?)fields["System.State"], ["iteration"] = ((string?)fields["System.IterationPath"])?.Split('\\').Last(),
+                            ["assignedTo"] = FirstName((string?)fields["System.AssignedTo"]?["displayName"]), ["url"] = $"{Organization}/{Project}/_workitems/edit/{id}",
+                        });
+                    }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine($"Linked work items: {exception.Message}");
+        }
     }
 }

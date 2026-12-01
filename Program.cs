@@ -305,6 +305,68 @@ app.MapPost("/api/followed", async (HttpRequest request) =>
     }
 });
 
+// What I keep about a PBI I follow, written in its folder of the vault: POST /api/followed/{comment|context|impact|document}
+// (JSON, or a form with a file for document). Only for a PBI that is followed. Same guard as the sessions.
+app.MapPost("/api/followed/{action}", async (HttpRequest request, string action) =>
+{
+    if (request.Headers.Origin != Url || request.Headers["X-Dashboard"] != "1") return Results.StatusCode(403);
+    IResult Failure(string detail, int status = 400) => Results.Content(new JsonObject { ["detail"] = detail }.ToJsonString(), "application/json", statusCode: status);
+    try
+    {
+        // An e-mail with its attachments can be big: up to 60 MB for this request.
+        request.HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>()!.MaxRequestBodySize = 60_000_000;
+        IFormCollection? form = null;
+        JsonNode? body = null;
+        if (request.HasFormContentType) form = await request.ReadFormAsync();
+        else
+        {
+            using var reader = new StreamReader(request.Body);
+            body = JsonNode.Parse(await reader.ReadToEndAsync())!;
+        }
+        string Field(string name) => form is not null ? (string?)form[name] ?? "" : body![name]?.ToString() ?? "";
+        if (!int.TryParse(Field("id"), out var id) || !Followed.Read().Any(entry => entry.Id == id)) return Failure("this PBI is not followed.", 404);
+        var now = DateTimeOffset.Now;
+        switch (action)
+        {
+            case "comment": FollowedNotes.AddComment(id, Field("text"), now); break;
+            case "context": FollowedNotes.SaveContext(id, Field("text"), now); break;
+            case "impact":
+                FollowedNotes.SaveImpact(id, Field("level"), Field("text"), (body?["ours"]?.AsArray() ?? []).Select(number => (int?)number ?? 0), now);
+                break;
+            case "document":
+                byte[]? data = null;
+                var upload = form?.Files["file"];
+                if (upload is { Length: > 0 })
+                {
+                    using var memory = new MemoryStream();
+                    await upload.CopyToAsync(memory);
+                    data = memory.ToArray();
+                }
+                FollowedNotes.AddDocument(id, new(Field("title"), Field("source"), Field("date"), Field("from"), Field("link"), Field("text"), upload?.FileName, data), now);
+                break;
+            default:
+                return Results.NotFound();
+        }
+        return Results.Content(new JsonObject { ["id"] = id }.ToJsonString(), "application/json");
+    }
+    catch (Exception exception) when (exception is ArgumentException or IOException or System.Text.Json.JsonException or InvalidDataException)
+    {
+        return Failure(exception.Message);
+    }
+});
+
+// A file of a document of a followed PBI (an attachment, the original e-mail): documents\<folder>\<name> of its folder only.
+// Never run by the browser: it is shown only when it is a PDF or an image, else downloaded.
+app.MapGet("/api/documents/{id:int}/{folder}/{name}", (int id, string folder, string name, HttpContext context) =>
+{
+    if (!Followed.Read().Any(entry => entry.Id == id) || FollowedNotes.DocumentFile(id, folder, name) is not { } path) return Results.NotFound();
+    var extension = Path.GetExtension(name).ToLowerInvariant();
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["Content-Security-Policy"] = "sandbox";
+    var known = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider().TryGetContentType(name, out var type);
+    return Results.File(path, known ? type : "application/octet-stream", extension is ".pdf" or ".png" or ".jpg" or ".jpeg" or ".gif" ? null : name);
+});
+
 // The notifications live next to the application, not in the vault: they only serve this page.
 Live.Folder = Path.Combine(home, "notifications");
 _ = Live.RunAsync(app.Lifetime.ApplicationStopping);

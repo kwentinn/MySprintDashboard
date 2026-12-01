@@ -152,6 +152,33 @@ Asked to the PO while the invoice rules were written.
       myNote: "Blocks the answer on the 10 000 rows cap." }),
     item({ id: 243870, title: "Audit log: keep the actor of a deleted order", state: "Done", assignedTo: "Marc", area: "Platform", iteration: "Sprint 11", changedDate: ago(9 * 1440), followed: true, myNote: "" }),
   ];
+  // What I keep in the folder of a followed PBI: context, comments, impact and documents (read by the page as raw Markdown).
+  const report = (pbi, name, minutes, markdown) => ({ file: `PBIs/pbi-${pbi}/${name}.md`, updated: ago(minutes), markdown });
+  const front = (minutes, more = "") => `---\nupdated: ${ago(minutes)}\nsession: dashboard\nsessions: [dashboard]\n${more}---\n\n`;
+  const doc = (pbi, folder, minutes, fields, text, files = []) => ({ folder, files,
+    note: report(pbi, `documents/${folder}/${folder}`, minutes, front(minutes, `title: "${fields.title}"\nsource: ${fields.source}\ndate: ${fields.date}\nfrom: "${fields.from}"\nlink: "${fields.link ?? ""}"\nsummary: "${text}"\n`) + `# ${fields.title}\n\n${text}\n`) });
+  const notes = {
+    244441: {
+      context: report(244441, "context", 3 * 1440, front(3 * 1440) + "# Context\n\n**Why it exists.** The Platform team wants to cut the time a supplier spends on onboarding: today each certificate is one call and one wait.\n\n**What it touches.** The certificate command and the supplier portal screens. Public API reads certificates through that command.\n\n**Who decides.** Eve (PO). Marc leads the work.\n"),
+      comments: report(244441, "comments", 60 * 20, front(60 * 20, "") + "# Comments\n\nMy notes on this PBI, newest first.\n\n### " + ago(60 * 20) + "\n\nAfter the sync: nothing to do on our side until the OpenAPI is published. Check it on Tuesday.\n\n### " + ago(3 * 1440) + "\n\nThe old command stays two sprints, so no rush, but #1187 cannot use the bulk call before it ships.\n"),
+      impact: report(244441, "impact", 60 * 20, front(60 * 20, "level: watch\nours: [1187]\n") + "# Impact for us\n\nThe certificate command takes a list. Our production-mapper reads certificates through it: the call must send the list shape once the old one is removed (two sprints after the release).\n"),
+      documents: [
+        doc(244441, "2026-11-30-sync-public-api-spec-team", 60 * 20, { title: "Sync Public API / Spec Team", source: "meeting", date: "2026-11-30", from: "Quentin" }, "Agreed: they publish the new OpenAPI before the code. We map it in our PBI once it is out."),
+        doc(244441, "2026-11-28-teams-when-does-the-bulk-endpoint-ship", 3 * 1440, { title: "Teams: when does the bulk endpoint ship?", source: "teams", date: "2026-11-28", from: "Marc, Eve" }, "Marc: API ready end of Sprint 12 if the review goes well. Eve asks to tell us two days before."),
+        doc(244441, "2026-11-27-new-shape-of-the-certificate-command", 4 * 1440, { title: "New shape of the certificate command", source: "email", date: "2026-11-27", from: "Marc Leon <marc@contoso.example>" }, "The command takes a list of certificates instead of one. The old shape stays for two sprints, then goes.",
+          [{ name: "certificate-fields.csv", size: 612 }, { name: "new-shape-v2.pdf", size: 184320 }, { name: "new-shape.eml", size: 9120 }]),
+      ],
+    },
+    244902: { impact: report(244902, "impact", 5 * 1440, front(5 * 1440, "level: adapt\nours: []\n") + "# Impact for us\n\nThe rate limit applies to our partner calls too: we will have to retry with a back-off.\n"), documents: [] },
+    243870: { impact: report(243870, "impact", 9 * 1440, front(9 * 1440, "level: none\nours: []\n") + "# Impact for us\n\nNothing: the audit log is internal.\n"), documents: [] },
+  };
+  followed.forEach(card => {
+    card.notes = notes[card.id] ?? { documents: [] };
+    card.linked = card.id === 244441 ? [
+      { id: 1187, kind: "Related", title: "Back-office export of orders", type: "Product Backlog Item", state: "In Progress", iteration: "Sprint 12", assignedTo: "Frank", url: workItemUrl(1187) },
+      { id: 244902, kind: "Predecessor", title: "Gateway: raise the rate limit for partner apps", type: "Product Backlog Item", state: "On Hold", iteration: "Sprint 12", assignedTo: "Nadia", url: workItemUrl(244902) },
+    ] : [];
+  });
   const today = () => ({ generatedAt: new Date().toISOString(), currentSprint: sprint, workItems, reviews, followed });
 
   // ---------------------------------------------------------------- questions
@@ -253,7 +280,7 @@ Asked to the PO while the invoice rules were written.
       return new Response(null, { status: 204 });
     }
     switch (url.pathname) {
-      case "/api/version": return json({ version: "1.1.0" });
+      case "/api/version": return json({ version: "1.2.0" });
       case "/api/today": return json(today());
       case "/api/daily": return json(daily());
       case "/api/questions": return json(questions);

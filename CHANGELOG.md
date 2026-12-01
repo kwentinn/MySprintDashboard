@@ -4,6 +4,16 @@ Versions follow [Semantic Versioning](https://semver.org); how to bump one is in
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
+- The page of a followed PBI is its own: tabs for the summary, the context, the documents, my comments, the impact for
+  our team, the PBIs it is linked to in Azure DevOps, its questions and its history, each written in a file of its
+  folder in the vault (`context.md`, `comments.md`, `impact.md`, `documents/`).
+- Documents: an e-mail saved as .eml is read (subject, sender, date, text) and its attachments are extracted next to
+  its note, with a Markdown copy of the text ones so that the search finds them; PDF and other files are stored as they
+  are. Files that run when opened are not saved.
+- The impact for our team (none, to watch, to adapt) shows as a pill on the cards of followed PBIs.
+
 ## [1.1.0] - 2026-12-01
 
 - Followed PBIs: a section under My PBIs for PBIs that are not assigned to me, kept in the vault file

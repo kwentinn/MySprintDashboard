@@ -19,6 +19,7 @@ to retake them.
 | `VaultStore.cs` | The vault: reports, PBI working files, and the record of the Claude sessions. |
 | `Search.cs` | The search in Azure DevOps and in the vault (see Search). |
 | `Live.cs` | The live updates: the reading every five minutes, what changed, the notifications (see Live updates). |
+| `FollowedNotes.cs`, `Eml.cs` | What is kept about a followed PBI (context, comments, impact, documents) and the reader of an .eml e-mail (see The page of a followed PBI). |
 | `Followed.cs` | The PBIs I follow without being assigned to them: `PBIs/Followed.md`, read and written (see Followed PBIs). |
 | `VaultQuestions.cs` | The questions of the vault, read and written (see Questions). |
 | `Claude.cs` | The Claude sessions: the terminal tab that runs one and its prompts. |
@@ -197,12 +198,49 @@ The list is the vault file `PBIs/Followed.md`, one line per PBI: the link to its
   the refresh button) and shows the note on the card and on the PBI's page.
 - **Unfollow**: removes only the PBI's line, with its note, and leaves the folder in the vault. A PBI with a note asks
   for a second click first. A line can also be deleted by hand.
-- A card shows the PBI's state in Azure DevOps, who it is assigned to, the last activity and the note. The PBI's page
-  opens like any other (description, history, working files of its folder).
+- A card shows the PBI's state in Azure DevOps, the impact for our team (a pill: none, to watch, to adapt, or not set),
+  who it is assigned to, the last activity and the note. Its title and **Details** open its own page (below).
 - **Notifications**: a followed PBI tells in the bell when its state, its assignee or its sprint changes, or when
   Azure DevOps says it changed (a comment, the description, a link). The first reading after following says nothing. A
   followed PBI that gets assigned to me moves to My PBIs.
 - A line may also be written by hand as `- #244441 - note` or `- 244441`: it is read the same.
+
+#### The page of a followed PBI
+
+A followed PBI is not worked like mine, and no process is fixed for it, so its page is the files of its folder in the
+vault, one tab each. Every tab says which file it writes; the same files can be edited by hand in Obsidian.
+
+![The page of a followed PBI: its documents](docs/followed.png)
+
+| Tab | File | What it holds |
+| :-- | :--- | :------------ |
+| Summary | `01-summary.md` | what the PBI asks, as for my PBIs (with **Run Claude on this step**), under the description from Azure DevOps |
+| Context | `context.md` | why it exists, what it touches, who decides; **Edit** opens a form |
+| Documents | `documents/<date>-<title>/` | e-mails, Teams conversations, minutes, files (below) |
+| Comments | `comments.md` | my notes on it, newest first, one dated entry each |
+| Impact for us | `impact.md` | what it means for our team: the level (`level: none`, `watch` or `adapt` in its frontmatter, shown as a pill on the card), what changes and where, and the numbers of our PBIs for it (`ours: [1187]`) |
+| Linked PBIs | none | read from the links of the work item in Azure DevOps (related, parent, child, predecessor, successor), with a mark when one is mine or followed |
+| Questions | `questions/` | the same questions and forms as on my PBIs |
+| History | none | what Azure DevOps says happened to it |
+
+A tab with nothing yet is in italics. **Documents**: **Add a document** takes a file (an .eml, a PDF, anything) and/or
+a title, a source (e-mail, Teams, meeting, file, other), a date, an author, a link and a text. It writes a folder
+`documents/<date>-<title>/` holding a note `<folder>.md` (frontmatter `title`, `source`, `date`, `from`, `link`,
+`summary`, then the text), the original file and, for an e-mail, the attachments:
+
+- An **.eml** is read by the server (no library): subject, sender, recipients, date, the text (the plain part, else the
+  HTML turned into text) go in the note, and each attachment is saved next to it. A logo in a signature is not an
+  attachment. A file that runs when opened (`.exe`, `.bat`, `.ps1`, `.js`, `.lnk`...) is not saved and the note says
+  so; an attachment over 25 MB is not saved either; names are made safe (no folder, no odd character).
+- An attachment that is text (`.txt`, `.csv`, `.json`, `.yaml`, `.xml`, `.sql`, `.log`...) also gets a Markdown copy
+  (`name.csv.md`), so that the search of the vault finds its content. Other attachments (PDF, Word, Excel) are stored
+  as they are: their content is not searched; Claude can read one when asked.
+- A **PDF**, an **.msg** or any other file is stored as it is, with a note made from the form (title, text).
+- The note opens in the reader of the page; the files open from the card (`GET /api/documents/<pbi>/<folder>/<name>`:
+  a PDF or an image shows, any other type is downloaded, never run by the browser).
+
+Comments, context and impact are written by `POST /api/followed/{comment|context|impact|document}`, only for a PBI
+that is followed. A search in the page finds the documents and notes, since they are Markdown files of the vault.
 
 ### Daily tab
 

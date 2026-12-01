@@ -4,6 +4,7 @@ import { itemAction, itemActivity, itemWaitingFor, prAction, prWaitingFor, rank,
 import { t } from "../texts.js";
 import { aged, cap, esc, latest, orderPill, pill, statusOf } from "../util.js";
 import { followMessage, pendingUnfollow } from "./followed.js";
+import { impactPill } from "./followedPage.js";
 import { noteLine, noteSummary } from "./notifications.js";
 
 // Who the item waits for, when it is known ("Waiting for Dan").
@@ -116,7 +117,7 @@ function followedRow(item) {
   const unfollow = `<button class="link" data-unfollow="${item.id}" ${item.myNote ? 'data-note="1"' : ""} title="${esc(t("unfollowTitle"))}">${esc(t(pendingUnfollow() === item.id ? "unfollowConfirm" : "unfollow"))}</button>`;
   const assigned = item.missing ? "" : item.assignedTo ? t("assignedTo")(item.assignedTo) : t("unassigned");
   const mine = item.myNote ? `<span class="muted">${esc(t("myNote"))} ·</span> ${esc(item.myNote)}` : `<span class="muted">${esc(t("noNote"))}</span>`;
-  const common = { status: "", pillText: item.missing ? t("followedMissing") : item.state, title: item.title, href: `#pbi/${item.id}`, primary: unfollow };
+  const common = { status: "", pillText: item.missing ? t("followedMissing") : item.state, order: impactPill(item), title: item.title, href: `#pbi/${item.id}`, primary: unfollow };
   return { activity: itemActivity(item), fresh: !!note,
     html: rowHtml({ ...common, meta: [`#${item.id}`, item.area, item.type, assigned].filter(Boolean).map(esc).join(" · ") + ` · ${aged(item.changedDate, t("changed"))}`, line: mine, extra: noteLine("pbi", item.id) }),
     card: cardHtml({ ...common, ref: [`#${item.id}`, item.area].filter(Boolean).map(esc).join(" · "), line: esc(assigned), extra: `<div class="card-note">${mine}</div>`, foot: aged(item.changedDate, t("changed")), note }) };

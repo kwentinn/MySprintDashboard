@@ -30,6 +30,23 @@ async function send(action, id) {
   return !failed;
 }
 
+// What I keep about a followed PBI (POST /api/followed/<kind>: comment, context, impact, or document with its file as
+// a FormData): the server writes it in the PBI's folder of the vault and the page reads everything again.
+export async function sendNote(kind, payload) {
+  const form = payload instanceof FormData;
+  try {
+    const response = await fetch(`/api/followed/${kind}`, { method: "POST", headers: form ? { "X-Dashboard": "1" } : { "X-Dashboard": "1", "Content-Type": "application/json" }, body: form ? payload : JSON.stringify(payload) });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail ?? `HTTP ${response.status}`);
+    [message, failed] = [t("fpSaved")[kind], false];
+  } catch (error) {
+    [message, failed] = [error.message, true];
+  }
+  // A failure changed nothing: only the message is drawn.
+  if (failed) hooks.render(); else hooks.load();
+  clearLater();
+  return !failed;
+}
+
 document.getElementById("followForm").onsubmit = async event => {
   event.preventDefault();
   const input = document.getElementById("followId"), button = document.getElementById("followButton");

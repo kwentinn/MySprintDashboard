@@ -1,6 +1,6 @@
 import { shared } from "../state.js";
 import { lang, t } from "../texts.js";
-import { aged, esc, frontmatter, markdown } from "../util.js";
+import { aged, esc, frontmatter, markdown, safeHtml, shortDateTime } from "../util.js";
 
 // Pieces the pages of a PBI and of a pull request share.
 
@@ -54,3 +54,40 @@ export function finishPage(view) {
 // error banner says why).
 export const pagePlaceholder = () => `<div>${backLink()}</div>${shared.loading ? `<div class="row placeholder"><span class="spinner"></span>${esc(t("loading"))}</div>` : ""}`;
 export const backLink = () => `<a class="link" href="#"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>${esc(t("tabToday"))}</a>`;
+
+// The description and the acceptance criteria of a PBI, as written in Azure DevOps, folded to four lines.
+export function descriptionBlock(item) {
+  const description = [item.description, item.acceptanceCriteria && `<h4>${esc(t("acceptance"))}</h4>${item.acceptanceCriteria}`].filter(Boolean).join("");
+  return description ? `<div class="desc-block"><div class="label">${esc(t("description"))}</div>
+      <div class="desc markdown ${shared.descOpen ? "open" : ""}">${safeHtml(description)}</div>
+      <div><button class="link" data-desc-toggle aria-expanded="${shared.descOpen}">${esc(t(shared.descOpen ? "descLess" : "descMore"))}</button></div></div>` : "";
+}
+
+export function historyPanel(item) {
+  const text = event => ({
+    created: () => t("evCreated")(event.to),
+    state: () => t("evState")(event.from ?? "?", event.to),
+    sprint: () => t("evSprint")(event.from ?? "-", event.to ?? "-"),
+    assigned: () => t("evAssigned")(event.to),
+    prCreated: () => t("evPrCreated")(event.pr),
+    prMerged: () => t("evPrMerged")(event.pr),
+    prAbandoned: () => t("evPrAbandoned")(event.pr),
+    session: () => t("evSession"),
+  })[event.type]();
+  const events = historyEvents(item);
+  if (!events.length) return `<div class="empty">${esc(t("noHistory"))}</div>`;
+  return `<section class="row timeline">${events.map(event => `<span class="when">${shortDateTime(event.date)}</span>
+    <span>${["state", "created"].includes(event.type) ? `<b>${esc(text(event))}</b>` : esc(text(event))}${event.by ? ` · ${esc(event.by)}` : ""}</span>`).join("")}</section>`;
+}
+
+// History of a PBI: state, sprint and assignment changes from Azure DevOps, PRs created and closed, Claude sessions,
+// newest first.
+function historyEvents(item) {
+  const events = (item.history ?? []).map(event => ({ ...event }));
+  item.pullRequests.forEach(pr => {
+    if (pr.createdDate) events.push({ type: "prCreated", date: pr.createdDate, by: pr.author, pr: pr.id });
+    if (pr.closedDate && pr.status !== "active") events.push({ type: pr.status === "completed" ? "prMerged" : "prAbandoned", date: pr.closedDate, pr: pr.id });
+  });
+  (item.sessions ?? []).forEach(session => events.push({ type: "session", date: session.startedAt }));
+  return events.sort((a, b) => new Date(b.date) - new Date(a.date));
+}
