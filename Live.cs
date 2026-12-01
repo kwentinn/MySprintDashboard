@@ -283,18 +283,42 @@ public static class Live
                 catch (System.Text.Json.JsonException) { }
             }
         }
-        string? readUntil = null;
-        try { readUntil = File.Exists(ReadFile) ? (string?)JsonNode.Parse(File.ReadAllText(ReadFile))?["until"] : null; }
+        var (readUntil, readIds) = LoadRead();
+        return new JsonObject { ["readUntil"] = readUntil, ["readIds"] = new JsonArray(readIds.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()), ["notifications"] = notifications };
+    }
+
+    // read.json: {until, ids}: what is read is everything up to `until` and the notifications whose id is in `ids`.
+    static (string? Until, List<string> Ids) LoadRead()
+    {
+        try
+        {
+            if (File.Exists(ReadFile) && JsonNode.Parse(File.ReadAllText(ReadFile)) is JsonObject read)
+                return ((string?)read["until"], (read["ids"] as JsonArray)?.Select(id => (string?)id).OfType<string>().ToList() ?? []);
+        }
         catch (System.Text.Json.JsonException) { }
-        return new JsonObject { ["readUntil"] = readUntil, ["notifications"] = notifications };
+        return (null, []);
+    }
+
+    static void SaveRead(string? until, List<string> ids)
+    {
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(ReadFile, new JsonObject { ["until"] = until, ["ids"] = new JsonArray(ids.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()) }.ToJsonString());
     }
 
     // Everything up to now is read.
     public static string MarkRead(DateTimeOffset now)
     {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllText(ReadFile, new JsonObject { ["until"] = now.ToString("O") }.ToJsonString());
+        SaveRead(now.ToString("O"), []);
         return now.ToString("O");
+    }
+
+    // One notification is read (the page opened what it leads to); the others keep their state. Returns the ids read.
+    public static List<string> MarkOneRead(string id)
+    {
+        var (until, ids) = LoadRead();
+        if (!ids.Contains(id)) ids.Add(id);
+        SaveRead(until, ids);
+        return ids;
     }
 
     // Removes the day files older than seven days: only files this class names, by their date.

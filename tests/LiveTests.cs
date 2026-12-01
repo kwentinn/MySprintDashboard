@@ -175,6 +175,23 @@ public sealed class LiveTests : IDisposable
     }
 
     [Fact]
+    public void One_notification_can_be_read_alone_and_marking_all_read_clears_the_list()
+    {
+        var today = new DateOnly(2026, 11, 26);
+        Assert.Empty(Live.Notifications(today)["readIds"]!.AsArray());
+
+        Live.MarkOneRead("a");
+        Assert.Equal(["a", "b"], Live.MarkOneRead("b"));
+        Assert.Equal(["a", "b"], Live.MarkOneRead("a"));
+        Assert.Equal(["a", "b"], Live.Notifications(today)["readIds"]!.AsArray().Select(id => (string?)id));
+
+        Live.MarkRead(At);
+        Assert.Empty(Live.Notifications(today)["readIds"]!.AsArray());
+        Assert.Equal(["c"], Live.MarkOneRead("c"));
+        Assert.Equal(At.ToString("O"), (string?)Live.Notifications(today)["readUntil"]);
+    }
+
+    [Fact]
     public void Purge_removes_the_days_older_than_a_week_and_nothing_else()
     {
         Directory.CreateDirectory(Live.Folder);

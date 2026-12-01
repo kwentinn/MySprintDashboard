@@ -186,9 +186,16 @@ app.MapGet("/api/events", async (HttpContext context) =>
 });
 // The notifications of the last seven days and the time up to which they were read; POST .../read marks them read.
 app.MapGet("/api/notifications", () => Results.Content(Live.Notifications(DateOnly.FromDateTime(DateTime.Today)).ToJsonString(), "application/json"));
+// ?id= marks that one notification read, without it all of them are.
 app.MapPost("/api/notifications/read", (HttpRequest request) =>
-    request.Headers.Origin != Url || request.Headers["X-Dashboard"] != "1" ? Results.StatusCode(403)
-        : Results.Content(new JsonObject { ["readUntil"] = Live.MarkRead(DateTimeOffset.Now) }.ToJsonString(), "application/json"));
+{
+    if (request.Headers.Origin != Url || request.Headers["X-Dashboard"] != "1") return Results.StatusCode(403);
+    string? id = request.Query["id"];
+    var result = string.IsNullOrEmpty(id)
+        ? new JsonObject { ["readUntil"] = Live.MarkRead(DateTimeOffset.Now), ["readIds"] = new JsonArray() }
+        : new JsonObject { ["readIds"] = new JsonArray(Live.MarkOneRead(id).Select(read => (JsonNode)JsonValue.Create(read)!).ToArray()) };
+    return Results.Content(result.ToJsonString(), "application/json");
+});
 
 // The words of ?q= looked for in Azure DevOps and in the vault; ?closed=1 also looks into what is closed in Azure DevOps.
 app.MapGet("/api/search", async (HttpRequest request) =>

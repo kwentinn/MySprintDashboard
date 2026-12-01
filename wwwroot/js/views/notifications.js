@@ -7,14 +7,15 @@ import { esc, shortDate } from "../util.js";
 // time. The header says whether the page is listening; the bell opens the notifications of the last seven days
 // (GET /api/notifications), a banner announces the ones that just arrived, and the rows of the Today view carry the
 // last unread one of their PBI or pull request.
-let notifications = [], readUntil = null, panelOpen = false, shownSource = "all", banner = null;
+let notifications = [], readUntil = null, readIds = new Set(), panelOpen = false, shownSource = "all", banner = null;
 const live = { connected: false, checkedAt: null, lostAt: null, failed: false };
 
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
 const clock = date => date.toLocaleTimeString(t("locale"), { hour: "2-digit", minute: "2-digit" });
 // The time of a notification, with its day when it is not today's.
 const noteTime = iso => { const date = new Date(iso); return sameDay(date, new Date()) ? clock(date) : `${shortDate(iso)} ${clock(date)}`; };
-const unread = note => !readUntil || new Date(note.at) > new Date(readUntil);
+// Read: opened one by one (its id is in the list), or all of them up to a time ("mark all as read").
+const unread = note => !readIds.has(note.id) && (!readUntil || new Date(note.at) > new Date(readUntil));
 // What changed, as a sentence in the page language: the server only sends the kind of change and its values.
 const noteText = note => t("notes")[note.kind]?.(note) ?? note.kind;
 
@@ -30,6 +31,7 @@ export async function loadNotifications() {
     if (!response.ok) return;
     const data = await response.json();
     readUntil = data.readUntil;
+    readIds = new Set(data.readIds ?? []);
     addNotifications(data.notifications);
     drawNotifications();
     // The rows of the Today view carry the unread ones: draw them again, whichever of the two answers came first.
@@ -132,7 +134,7 @@ export function drawNotifications() {
     day = label;
     const about = note.pr ? `PR ${note.pr}` : note.pbi ? `#${note.pbi}` : "";
     const href = noteHref(note);
-    return `${heading}<${href ? `a href="${href}"` : "div"} class="note ${unread(note) ? "unread" : ""}"><i></i><span>
+    return `${heading}<${href ? `a href="${href}"` : "div"} data-note-id="${esc(note.id ?? "")}" class="note ${unread(note) ? "unread" : ""}"><i></i><span>
         <span class="note-meta"><b class="${note.source}">${esc(t("noteSources")[note.source] ?? note.source)}</b> · ${esc(clock(date))}${about || note.title ? ` · ${esc([about, note.title].filter(Boolean).join(" "))}` : ""}</span>
         <span class="note-text">${esc(noteText(note))}</span></span></${href ? "a" : "div"}>`;
   }).join("");
@@ -149,10 +151,24 @@ async function markRead() {
     const response = await fetch("/api/notifications/read", { method: "POST", headers: { "X-Dashboard": "1" } });
     if (!response.ok) return;
     ({ readUntil } = await response.json());
+    readIds = new Set();
     banner = null;
     drawNotifications();
     // The rows lose their "updated" line.
     hooks.render();
+  } catch { }
+}
+
+// A notification that was clicked is read: at once on the page (the server keeps it afterwards), so that the list
+// shows what is still to open. One that does not lead anywhere is marked read too.
+async function markOneRead(id) {
+  if (!id || readIds.has(id)) return;
+  readIds.add(id);
+  drawNotifications();
+  hooks.render();
+  try {
+    const response = await fetch(`/api/notifications/read?id=${encodeURIComponent(id)}`, { method: "POST", headers: { "X-Dashboard": "1" } });
+    if (response.ok) readIds = new Set([...(await response.json()).readIds, ...readIds]);
   } catch { }
 }
 
@@ -166,8 +182,12 @@ export function notificationClick(e) {
   else if (pick("banner-close")) banner = null;
   else if (source) shownSource = source.dataset.noteSource;
   else if (pick("note-read")) return markRead();
-  // A notification that leads somewhere closes the panel behind it.
-  else if (e.target.closest("#notificationsPanel a")) panelOpen = false;
+  // A notification is read once clicked; one that leads somewhere closes the panel behind it.
+  else if (e.target.closest("#notificationsPanel .note")) {
+    const note = e.target.closest("#notificationsPanel .note");
+    markOneRead(note.dataset.noteId);
+    if (note.tagName === "A") panelOpen = false;
+  }
   // A click anywhere else closes the panel, like Escape.
   else if (panelOpen && !e.target.closest("#notificationsPanel")) panelOpen = false;
   else return;
