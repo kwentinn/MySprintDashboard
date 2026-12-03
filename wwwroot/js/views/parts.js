@@ -31,12 +31,16 @@ export function filePanel(report, { translate, action, missing, cards }) {
   const bar = `<div class="panel-bar"><span>${[doc.file.split("/").pop(), aged(fields.updated || doc.updated, t("updatedAgo")), sessions && t("writtenBySessions")(sessions),
         !report.fr && !frenchOnly && t("englishOnly")].filter(Boolean).map(esc).join(" · ")}</span>
       <span class="row-actions">${language}${action || ""}</span></div>`;
-  // `cards`: one card per "##" section (the explainer), the text before the first one being the head of the page.
+  // `cards` (the explainers): the text before the first heading is the head of the page, each "##" section is a card,
+  // and a later "#" heading (the parts of a pull request's explainer) is a divider between cards.
   if (cards) {
-    const [head, ...sections] = body.split(/^(?=## )/m).map(part => part.trim()).filter(Boolean);
-    const asHead = head?.startsWith("## ") ? null : head, parts = asHead ? sections : [head, ...sections].filter(Boolean);
-    return `<section class="row panel">${bar}${asHead ? `<div class="markdown ex-head" data-vault="${esc(doc.file)}">${markdown(asHead)}</div>` : ""}</section>
-      <div class="ex-cards">${parts.map(part => `<section class="row ex-card"><div class="markdown" data-vault="${esc(doc.file)}">${markdown(part)}</div></section>`).join("")}</div>`;
+    const [head, ...sections] = body.split(/^(?=#{1,2} )/m).map(part => part.replace(/(\r?\n)+-{3,}\s*$/, "").trim()).filter(part => part && !/^-{3,}$/.test(part));
+    const asHead = head?.startsWith("# ") ? head : null, parts = asHead ? sections : [head, ...sections].filter(Boolean);
+    const vault = `data-vault="${esc(doc.file)}"`;
+    return `<section class="row panel">${bar}${asHead ? `<div class="markdown ex-head" ${vault}>${markdown(asHead)}</div>` : ""}</section>
+      <div class="ex-cards">${parts.map(part => part.startsWith("# ")
+        ? `<div class="markdown ex-part" ${vault}>${markdown(part)}</div>`
+        : `<section class="row ex-card"><div class="markdown" ${vault}>${markdown(part)}</div></section>`).join("")}</div>`;
   }
   return `<section class="row panel">${bar}
     <div class="markdown" data-vault="${esc(doc.file)}">${markdown(body)}</div></section>`;

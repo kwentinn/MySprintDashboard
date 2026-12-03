@@ -364,6 +364,8 @@ public static class Ado
             ["url"] = $"{Organization}/{Project}/_git/{Uri.EscapeDataString(repository)}/pullrequest/{id}",
             ["review"] = Report(Path.Combine(ReviewDirectory(), $"pr-{id}", "review")),
             ["threadsReport"] = Report(Path.Combine(ReviewDirectory(), $"pr-{id}", "threads")),
+            ["explainer"] = Report(Path.Combine(ReviewDirectory(), $"pr-{id}", "explainer")),
+            ["explainerSession"] = LastReviewSession(id, "explainer"),
             ["reviewSession"] = LastReviewSession(id, "review"),
             ["threadsSession"] = LastReviewSession(id, "threads"),
         };

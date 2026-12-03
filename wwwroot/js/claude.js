@@ -14,6 +14,8 @@ export const resumeReviewButton = (pr, cls) => pr.reviewSession
   && claudeButton("review-resume", pr.id, "claudeResumeReview", t("claudeResumeTitle")(sessionDate(pr.reviewSession)), cls);
 export const resumeThreadsButton = (pr, cls) => pr.threadsSession
   && claudeButton("threads-resume", pr.id, "claudeResumeThreads", t("claudeResumeTitle")(sessionDate(pr.threadsSession)), cls);
+export const resumeExplainerButton = (pr, cls) => pr.explainerSession
+  && claudeButton("explainer-resume", pr.id, "claudeResumeExplainer", t("claudeResumeTitle")(sessionDate(pr.explainerSession)), cls);
 // The main action of a PBI: resume its last session, else start one (not once it is Implemented).
 export const implemented = item => /^implemented$/i.test(item.state);
 export const pbiPrimary = (item, cls) => item.lastSession

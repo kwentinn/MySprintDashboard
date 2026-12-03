@@ -4,6 +4,13 @@ Versions follow [Semantic Versioning](https://semver.org); how to bump one is in
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-03
+
+- A pull request has an **In plain words** tab (`Reviews/pr-<pr>/explainer.md`, with its French copy), first of its
+  tabs: what the PR must do, how it does it, its dependencies on other teams and systems and where it stands, as
+  cards with the Mermaid diagram drawn. **Explain with Claude** writes it, with resume and French-copy buttons like
+  the review. The page opens on it when it exists and the PR has no review and no open thread.
+
 ## [2.0.0] - 2026-12-03
 
 - **The vault's `Reviews` folder changes format** (major, as the rules of "Versions" say for a vault file format): one

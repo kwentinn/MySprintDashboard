@@ -89,8 +89,8 @@ public static class VaultStore
             .ToList();
     }
 
-    // Pull request reviews and thread analyses started from the dashboard, in <vault>/Reviews/sessions.jsonl: pr, kind (review or
-    // threads), sessionId, startedAt, and cwd (relative to the workspace) for older sessions that ran in a checkout,
+    // Pull request reviews and thread analyses started from the dashboard, in <vault>/Reviews/sessions.jsonl: pr, kind (review, threads
+    // or explainer), sessionId, startedAt, and cwd (relative to the workspace) for older sessions that ran in a checkout,
     // since claude --resume only finds a session from the folder it ran in.
     public static string ReviewSessionsFile() => Path.Combine(ReviewDirectory(), "sessions.jsonl");
 

@@ -23,6 +23,15 @@ public static class Claude
         $"already in {ReviewDirectory()}. Do not post any comment and do not vote on the PR, the decision is mine. " +
         ReportInstruction(Path.Combine(ReviewDirectory(), $"pr-{pullRequestId}", "review"), sessionId, language);
 
+    // The PR in plain words, to read before reviewing it: the format is the Reviews row of the workspace CLAUDE.md.
+    public static string ExplainerPrompt(int pullRequestId, string sessionId, string language) =>
+        $"Write the plain-words note of PR {pullRequestId} on Azure DevOps (organization {OrganizationName}, project {Project}) for a reader " +
+        "who does not code, to read before reviewing it: what the PR must do, then how it does it, then its dependencies on other " +
+        "teams and systems, then where it stands. Follow the explainer format and the model named in the Reviews row of CLAUDE.md. " +
+        "Use only what the PBI files, the PR and its diff say, and say what you did not read. Do not post any comment and do not vote. " +
+        "Create or complete the hub note of the PR folder as the vault rules say. " +
+        ReportInstruction(Path.Combine(ReviewDirectory(), $"pr-{pullRequestId}", "explainer"), sessionId, language);
+
     public static string ThreadsPrompt(int pullRequestId, string sessionId, string language) =>
         $"Analyze the unresolved comment threads of PR {pullRequestId} on Azure DevOps (organization {OrganizationName}, project {Project}). " +
         "For each active or pending thread, sum up the request, check in the code whether it is founded, then propose a " +

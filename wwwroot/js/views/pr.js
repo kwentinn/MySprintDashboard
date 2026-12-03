@@ -1,4 +1,4 @@
-import { claudeButton, resumeReviewButton, resumeThreadsButton, threadsButton } from "../claude.js";
+import { claudeButton, resumeExplainerButton, resumeReviewButton, resumeThreadsButton, threadsButton } from "../claude.js";
 import { shared } from "../state.js";
 import { prAction, signals, votesText } from "../status.js";
 import { t } from "../texts.js";
@@ -16,9 +16,11 @@ export function renderPr() {
 
   const [status, hint] = prAction(pr);
   const active = pr.status === "active";
-  const tabs = ["threads", "review", "analysis"];
-  const tab = tabs.includes(shared.prRoute.tab) ? shared.prRoute.tab : pr.openThreads > 0 || !pr.review ? "threads" : "review";
-  const reports = { review: pr.review, analysis: pr.threadsReport };
+  const tabs = ["explainer", "threads", "review", "analysis"];
+  // Open threads first; else the plain-words note when there is one and no review yet (understand, then review).
+  const tab = tabs.includes(shared.prRoute.tab) ? shared.prRoute.tab
+    : pr.openThreads > 0 ? "threads" : pr.explainer && !pr.review ? "explainer" : !pr.review ? "threads" : "review";
+  const reports = { explainer: pr.explainer, review: pr.review, analysis: pr.threadsReport };
   const tabLink = name => `<a href="#pr/${pr.id}/${name}" role="tab" aria-selected="${name === tab}"
       class="${name === tab ? "on" : ""} ${name in reports && !reports[name] ? "missing" : ""}">${esc(t("prTabs")[name])}${
       name === "threads" && pr.openThreads > 0 ? pill("TODO", t("openCount")(pr.openThreads), "small") : ""}</a>`;
@@ -30,7 +32,12 @@ export function renderPr() {
   const review = cls => claudeButton("review", pr.id, "claudeReview", "", cls);
   // A review is for an active pull request of someone else: not my own, not a merged or abandoned one.
   const canReview = active && !pr.isMine;
-  const panel = tab === "review"
+  const explain = cls => claudeButton("explainer", pr.id, "claudeExplain", "", cls);
+  const panel = tab === "explainer"
+    ? filePanel(pr.explainer, { cards: true, translate: claudeButton("explainer-translate", pr.id, "claudeTranslate", "", "dashed"),
+        action: resumeExplainerButton(pr, "") || explain(""),
+        missing: { title: t("explainerMissing"), help: t("explainerHelp"), button: explain("primary") } })
+    : tab === "review"
     ? filePanel(pr.review, { translate: claudeButton("review-translate", pr.id, "claudeTranslate", "", "dashed"),
         action: resumeReviewButton(pr, "") || (canReview && review("")),
         missing: { title: t("reviewMissing"), help: canReview ? t("reviewHelp") : "", button: canReview ? review("primary") : "" } })
