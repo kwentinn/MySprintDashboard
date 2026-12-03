@@ -103,6 +103,6 @@ public static class Prompts
         ["05-test-instructions"] = "write how to test it: endpoints with sample payloads, which account, environment and expected results.",
         ["06-open-questions"] = "write the questions for the PO or the team as the Questions rule of CLAUDE.md says: one file per question in its questions folder, as drafts, and their lines in the index 06-open-questions.md. Keep the questions already there with their state and answers. Do not post them.",
         ["07-pr-description"] = "write a pull request description ready to paste in Azure DevOps.",
-        ["08-explainer"] = "write the PBI in plain words for a reader who does not code, as the 08-explainer.md rule of CLAUDE.md says: five lines, a before / after table with one concrete request and response, a Mermaid diagram of the main path, the pitfalls and the decisions taken, only from what the working files say. Model: PBIs/pbi-247131/08-explainer.md.",
+        ["08-explainer"] = "write the PBI in plain words for a reader who does not code, as the 08-explainer.md rule of CLAUDE.md says: five lines, a before / after table with one concrete request and response, a Mermaid diagram of the main path, the pitfalls and the decisions taken, only from what the working files say. Model: the 08-explainer.md rule of CLAUDE.md names it.",
     };
 }
