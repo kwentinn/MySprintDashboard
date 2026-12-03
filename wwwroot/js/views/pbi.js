@@ -20,16 +20,14 @@ export function renderPbi() {
 
   const [status] = itemAction(item);
   const state = statusOf(item), keptForm = formValues(view);
-  const tabs = [...pbiSteps, ...(item.pullRequests.length ? ["pr"] : []), "history"];
-  const tab = tabs.includes(shared.pbiRoute.tab) ? shared.pbiRoute.tab
-    : item.files?.[state?.fields.step] ? state.fields.step : pbiSteps.find(step => item.files?.[step]) ?? pbiSteps[0];
+  const tabs = ["overview", ...pbiSteps, ...(item.pullRequests.length ? ["pr"] : []), "history"];
+  const tab = tabs.includes(shared.pbiRoute.tab) ? shared.pbiRoute.tab : "overview";
   const openThreads = item.pullRequests.reduce((sum, pr) => sum + (pr.openThreads ?? 0), 0);
   const tabLink = name => {
     const step = pbiSteps.includes(name);
-    const label = step ? t("steps")[name] : name === "pr" ? t("tabPr") : t("history");
+    const label = step ? t("steps")[name] : name === "pr" ? t("tabPr") : name === "overview" ? t("overview") : t("history");
     const waiting = name === "06-open-questions" && questions.filter(q => q.pbi === item.id && stateOf(q) === "waiting").length;
     const tag = waiting ? pill("TODO", t("qCounts").waiting(waiting), "small")
-      : name === state?.fields.step ? pill("step", t("currentStep"), "small")
       : name === "pr" && openThreads ? pill("TODO", t("openThreads")(openThreads), "small") : "";
     return `${name === "pr" || (name === "history" && !tabs.includes("pr")) ? '<span class="sep" aria-hidden="true"></span>' : ""}
       <a href="#pbi/${item.id}/${name}" role="tab" aria-selected="${name === tab}" class="${name === tab ? "on" : ""} ${step && !item.files?.[name] && !(name === "06-open-questions" && questions.some(q => q.pbi === item.id)) ? "missing" : ""}">${esc(label)}${tag}</a>`;
@@ -51,9 +49,50 @@ export function renderPbi() {
           : `<div class="muted">${esc(t("noStatus"))}</div>`}</div>
       <span class="row-actions">${item.lastSession && !implemented(item) ? claudeButton("pbi", item.id, "claudePbi", "", "link") : ""}${pbiPrimary(item, "primary")}</span></section>
     <div class="steptabs" role="tablist">${tabs.map(tabLink).join("")}</div>
-    ${tab === "pr" ? pullRequestsPanel(item) : tab === "history" ? historyPanel(item) : tab === "06-open-questions" ? questionsPanel(item) : stepPanel(item, tab)}`;
+    ${tab === "overview" ? overviewPanel(item, state) : tab === "pr" ? pullRequestsPanel(item) : tab === "history" ? historyPanel(item)
+      : tab === "06-open-questions" ? questionsPanel(item) : stepPanel(item, tab)}`;
   restoreForm(view, keptForm);
   finishPage(view);
+}
+
+const icon = path => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+
+// The PBI at a glance: its steps, its active pull requests (a stack when one targets the branch of another), then the
+// key points and what is left, two lists Claude writes in the frontmatter of the status (workspace CLAUDE.md).
+function overviewPanel(item, state) {
+  const steps = pbiSteps.map(step => {
+    const asked = step === "06-open-questions" ? questions.filter(q => q.pbi === item.id) : [];
+    const waiting = asked.filter(q => stateOf(q) === "waiting").length;
+    const kind = waiting ? "waiting" : step === state?.fields.step ? "current" : item.files?.[step] || asked.length ? "done" : "missing";
+    const mark = waiting ? String(waiting) : kind === "done" ? icon("M5 12l5 5L20 7") : kind === "current" ? icon("M12 5v14M5 12h14") : "";
+    return `<a class="ov-step ${kind}" href="#pbi/${item.id}/${step}"><span class="ov-dot">${mark}</span>${esc(t("steps")[step])}</a>`;
+  }).join("");
+
+  const arrow = icon("M19 12H5M11 6l-6 6 6 6");
+  const pullRequests = item.pullRequests.filter(pr => pr.status === "active").map(pr => {
+    const [status, hint] = prAction(pr);
+    if (!pr.base) return `<div class="ov-pr-line">${pill(status, cap(hint))}<a href="#pr/${pr.id}">PR ${pr.id} · ${esc(pr.title)}</a>
+      <span class="muted">${esc(pr.repository)} → ${esc(pr.targetBranch)}</span></div>`;
+    const base = pr.base;
+    return `<div class="label">${esc(t("ovStack"))}</div>
+      <div class="ov-stack"><span class="ov-branch">${esc(base.targetBranch)}</span>${arrow}
+        <a class="ov-pr TODO" href="${esc(base.url)}" target="_blank"><b>PR ${base.id} · ${esc(base.author)}</b><span>${esc(base.title)}${base.openThreads ? ` · ${esc(t("openThreads")(base.openThreads))}` : ""}</span></a>${arrow}
+        <a class="ov-pr WAIT" href="#pr/${pr.id}"><b>PR ${pr.id} · ${esc(pr.isMine ? t("ovMine") : pr.author)}</b><span>${esc(pr.title)} · ${esc(hint)}</span></a></div>
+      <div class="bad">${esc(t("ovStackWait")(pr.id, base.id, base.targetBranch))}</div>`;
+  });
+
+  const fields = state?.fields ?? {};
+  const highlights = (Array.isArray(fields.highlights) ? fields.highlights : []).filter(card => typeof card === "object" && (card.title || card.text));
+  const left = (Array.isArray(fields.left) ? fields.left : []).map(line => typeof line === "string" ? line : Object.values(line).join(": "));
+  const rewrite = `<button data-claude="step/${item.id}" data-query="&amp;step=00-status" data-label="claudeOverview">${esc(t("claudeOverview"))}</button>`;
+
+  return `<section class="row ov-steps" aria-label="${esc(t("ovSteps"))}">${steps}</section>
+    ${pullRequests.length ? `<section class="row pad ov-prs">${pullRequests.join("")}</section>` : ""}
+    ${highlights.length ? `<section class="ov-cards" aria-label="${esc(t("ovHighlights"))}">${highlights.map(card =>
+      `<div class="row ov-card"><div class="label">${esc(card.title ?? "")}</div><div>${esc(card.text ?? "")}</div></div>`).join("")}</section>` : ""}
+    ${left.length ? `<section class="row pad ov-left"><div class="label">${esc(t("ovLeft"))}</div>
+      <div class="ov-chips">${left.map(line => `<span class="pill">${esc(line)}</span>`).join("")}</div></section>` : ""}
+    <div class="ov-foot"><span>${highlights.length || left.length ? aged(fields.updated || state.file.updated, t("ovWritten")) : esc(t("ovNone"))}</span>${rewrite}</div>`;
 }
 
 // The pull requests of the PBI: what each asks, then its open comment threads whole. Resolved threads are only counted.

@@ -97,7 +97,12 @@ public static class Ado
                 .Where(url => url.StartsWith("vstfs:///Git/PullRequestId/", StringComparison.OrdinalIgnoreCase))
                 .Select(url => int.Parse(url.Split('/').Last()))
                 .Distinct();
-            var pullRequestsTask = Task.WhenAll(pullRequestIds.Select(PullRequestAsync));
+            var pullRequestsTask = Task.WhenAll(pullRequestIds.Select(async pullRequestId =>
+            {
+                var pullRequest = await PullRequestAsync(pullRequestId);
+                pullRequest["base"] = await BasePullRequestAsync(pullRequest);
+                return pullRequest;
+            }));
             var historyTask = HistoryAsync((int)item["id"]!);
             var card = WorkItemCard(item);
             card["pullRequests"] = new JsonArray([.. (await pullRequestsTask).OrderByDescending(pr => (int)pr["id"]!)]);
@@ -362,6 +367,39 @@ public static class Ado
             ["reviewSession"] = LastReviewSession(id, "review"),
             ["threadsSession"] = LastReviewSession(id, "threads"),
         };
+    }
+
+    // The pull request a stacked one waits for: the active pull request whose source branch is its target, opened on
+    // top of it. Null for a pull request that targets a plain branch, or that is closed; a failure leaves it out.
+    public static async Task<JsonObject?> BasePullRequestAsync(JsonObject pullRequest)
+    {
+        if ((string?)pullRequest["status"] != "active" || (string?)pullRequest["targetBranch"] is not { } target) return null;
+        try
+        {
+            var repositoryId = (string)pullRequest["repositoryId"]!;
+            var found = await GetAsync($"{Project}/_apis/git/repositories/{repositoryId}/pullrequests?searchCriteria.status=active" +
+                $"&searchCriteria.sourceRefName={Uri.EscapeDataString("refs/heads/" + target)}");
+            if (found["value"]!.AsArray().FirstOrDefault() is not { } pr) return null;
+            var id = (int)pr["pullRequestId"]!;
+            // Open threads counted as for any pull request (PullRequestAsync): not deleted, not system, active or pending.
+            var threads = await GetAsync($"{Project}/_apis/git/repositories/{repositoryId}/pullRequests/{id}/threads");
+            var openThreads = threads["value"]!.AsArray().Count(thread => (bool?)thread!["isDeleted"] != true
+                && (string?)thread["comments"]?[0]?["commentType"] != "system" && (string?)thread["status"] is "active" or "pending");
+            return new JsonObject
+            {
+                ["id"] = id,
+                ["title"] = (string?)pr["title"],
+                ["author"] = FirstName((string?)pr["createdBy"]?["displayName"]),
+                ["targetBranch"] = ((string?)pr["targetRefName"])?.Replace("refs/heads/", ""),
+                ["openThreads"] = openThreads,
+                ["url"] = $"{Organization}/{Project}/_git/{Uri.EscapeDataString((string)pullRequest["repository"]!)}/pullrequest/{id}",
+            };
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine($"Base of PR {pullRequest["id"]}: {exception.Message}");
+            return null;
+        }
     }
 
     // An open comment thread for the page: where it sits (file and line, none for a PR-level thread), its link in Azure

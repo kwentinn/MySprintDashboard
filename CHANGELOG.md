@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org); how to bump one is in
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-03
+
+- The page of a PBI opens on an **Overview** tab: the progress of its steps, its active pull requests (shown as a
+  stack, with the pull request it waits for, when one is opened on top of another), the key points and what is left
+  to do. These two lists are written by Claude in the frontmatter of `00-status.md` (`highlights`, `left`); **Rewrite
+  with Claude** brings them up to date.
+- The step tabs no longer carry a "current step" tag: the overview shows the current step.
+
 ## [1.2.0] - 2026-12-01
 
 - The page of a followed PBI is its own: tabs for the summary, the context, the documents, my comments, the impact for

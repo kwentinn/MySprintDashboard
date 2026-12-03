@@ -80,6 +80,19 @@ test("frontmatter: flat fields, comments after a spaced #, the body", () => {
   assert.deepEqual(frontmatter(undefined), { fields: {}, body: "" });
 });
 
+test("frontmatter: the block lists of the status, items of title and text or plain lines", () => {
+  const { fields } = frontmatter("---\nstep: 03-job-done\nhighlights:\n  - title: Tests\n    text: \"18 green: all of them\"\n  - title: 'Weight'   # note\n    text: 400 KB\nleft:\n  - \"Subset the font\"\n  - Ask Dan\nblockedBy: \"\"\nsessions: [a, b]\n---\n");
+  assert.deepEqual(fields, {
+    step: "03-job-done",
+    highlights: [{ title: "Tests", text: "18 green: all of them" }, { title: "Weight", text: "400 KB" }],
+    left: ["Subset the font", "Ask Dan"],
+    blockedBy: "",
+    sessions: "[a, b]",
+  });
+  // An empty field with no list after it stays an empty value.
+  assert.deepEqual(frontmatter("---\nnext:\nstep: 01-summary\n---\n").fields, { next: "", step: "01-summary" });
+});
+
 test("an age shows its date and time on hover, and stays HTML among escaped texts", () => {
   const when = "2026-11-20T10:42:00+01:00";
   const html = aged(when, age => `updated ${age} ago`);

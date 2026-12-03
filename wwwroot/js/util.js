@@ -49,13 +49,25 @@ const section = (text, name) => {
 export const localized = report => report && lang === "fr" && report.fr ? report.fr : report;
 // PBI working files (PBIs/pbi-<id>/00-status.md ... 07-pr-description.md, rule in the workspace CLAUDE.md). Each starts
 // with a YAML frontmatter (updated, session, sessions, and step / next / blockedBy for the status): flat "key: value"
-// lines are enough here. A "#" comment needs a space after it, so "#247129" stays in a value.
+// lines, plus the block lists of the status (`highlights`, items of `title` and `text`; `left`, one line each). A "#"
+// comment needs a space after it, so "#247129" stays in a value.
 export const frontmatter = text => {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text ?? "");
   const fields = {};
+  const value = raw => raw.replace(/\s+#\s.*$/, "").trim().replace(/^(["'])(.*)\1$/, "$2");
+  let key = null; // the last field with no value: the list its indented "- " lines fill
   if (match) match[1].split(/\r?\n/).forEach(line => {
-    const field = /^(\w+):\s*(.*?)(?:\s+#\s.*)?$/.exec(line);
-    if (field) fields[field[1]] = field[2].trim().replace(/^(["'])(.*)\1$/, "$2");
+    const item = /^\s+-\s+(.*)$/.exec(line), more = /^\s+(\w+):\s+(.*)$/.exec(line);
+    if (key && item) {
+      if (!Array.isArray(fields[key])) fields[key] = [];
+      const pair = /^(\w+):\s+(.*)$/.exec(item[1]);
+      fields[key].push(pair ? { [pair[1]]: value(pair[2]) } : value(item[1]));
+    } else if (key && more && typeof fields[key]?.at?.(-1) === "object") fields[key].at(-1)[more[1]] = value(more[2]);
+    else {
+      const field = /^(\w+):\s*(.*)$/.exec(line);
+      key = field && value(field[2]) === "" && !/["']/.test(field[2]) ? field[1] : null;
+      if (field) fields[field[1]] = value(field[2]);
+    }
   });
   return { fields, body: match ? text.slice(match[0].length) : text ?? "" };
 };

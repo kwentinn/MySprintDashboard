@@ -28,7 +28,7 @@ $shots = @(
     @{ Name = 'today';         Height = 1520; Address = '?lang=en' },
     @{ Name = 'notifications'; Height = 1000; Address = '?lang=en&demo=notifications' },
     @{ Name = 'followed';      Height = 1000; Address = '?lang=en#pbi/244441/documents' },
-    @{ Name = 'pbi';           Height = 1120; Address = '?lang=en#pbi/1201/03-job-done' },
+    @{ Name = 'pbi';           Height = 1120; Address = '?lang=en#pbi/1201' },
     @{ Name = 'pr';            Height = 1000; Address = '?lang=en#pr/4204/threads' },
     @{ Name = 'questions';     Height = 900; Address = '?lang=en#questions' },
     @{ Name = 'search';        Height = 1750; Address = '?lang=en#search/invoice' },

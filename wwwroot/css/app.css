@@ -141,7 +141,7 @@ dialog .conversation:first-child { border-top: none; }
 .banner { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 14px 18px; }
 .banner .next { font-size: 16px; font-weight: 600; }
 .steptabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); }
-.steptabs a { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; font-weight: 500;
+.steptabs a { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; font-weight: 500;
               border-bottom: 3px solid transparent; white-space: nowrap; }
 .steptabs a:hover { text-decoration: none; }
 .steptabs a.on { font-weight: 600; border-bottom-color: var(--accent); }
@@ -157,6 +157,31 @@ dialog .conversation:first-child { border-top: none; }
 button.dashed { border-style: dashed; border-color: var(--wip-dot); }
 .empty-step { border-style: dashed; border-color: var(--control); padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .empty-step p { max-width: 460px; }
+/* The overview of a PBI: its steps, its pull requests (a stack when there is one), key points, what is left. */
+.ov-steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 16px 12px; }
+.ov-step { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 2px; font-size: 13px; text-align: center; color: var(--soft); }
+.ov-step:hover { text-decoration: none; color: var(--text); }
+.ov-dot { width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-weight: 700; }
+.ov-step.done .ov-dot { background: var(--ok-bg); color: var(--ok); }
+.ov-step.current { color: var(--text); font-weight: 600; } .ov-step.current .ov-dot { background: var(--accent); color: #fff; }
+.ov-step.waiting { color: var(--todo); } .ov-step.waiting .ov-dot { background: var(--todo-bg); color: var(--todo); }
+.ov-step.missing { color: var(--muted); } .ov-step.missing .ov-dot { border: 1.5px dashed var(--control); }
+.ov-prs { display: flex; flex-direction: column; gap: 10px; }
+.ov-pr-line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.ov-pr-line a { color: var(--link); font-weight: 500; }
+.ov-stack { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted); }
+.ov-branch { padding: 4px 12px; border-radius: 8px; background: var(--wip-bg); color: var(--wip); font-weight: 600; }
+.ov-pr { display: inline-flex; flex-direction: column; padding: 6px 12px; border-radius: 8px; max-width: 340px; }
+.ov-pr:hover { text-decoration: none; }
+.ov-pr span { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-pr.TODO { background: var(--todo-bg); color: var(--todo); } .ov-pr.WAIT { background: var(--accent-bg); color: var(--accent-text); }
+.ov-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.ov-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 500; }
+.ov-left { display: flex; flex-direction: column; gap: 10px; }
+.ov-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ov-chips .pill { white-space: normal; }
+.ov-foot { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13px; }
+@media (max-width: 640px) { .ov-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .timeline { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 10px 16px; padding: 20px 24px; color: var(--soft); }
 .timeline b { color: var(--text); }
 /* An age ("2 minutes ago"): its date and time show on hover. */
@@ -266,7 +291,7 @@ mark { background: #fff0b8; color: inherit; padding: 0 2px; border-radius: 3px; 
 /* Followed PBIs: the message after following or not, and my note on a card. */
 .toast { padding: 8px 14px; border-radius: 8px; background: var(--ok-bg); color: var(--ok); font-size: 13px; }
 .toast.bad { background: var(--bad-bg); color: var(--bad); }
-.card-note { font-size: 13px; color: var(--soft); border-left: 2px solid var(--control); padding-left: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card-note { font-size: 13px; color: var(--soft); border-left: 2px solid var(--control); padding-left: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* The page of a followed PBI: forms, documents, comments. */
 .fp-form { display: flex; flex-direction: column; gap: 12px; }
@@ -283,7 +308,7 @@ mark { background: #fff0b8; color: inherit; padding: 0 2px; border-radius: 3px; 
 .fp-summary { color: var(--soft); }
 .fp-files { font-size: 13px; }
 .fp-entry { border-left: 3px solid var(--control); padding-left: 12px; }
-.fp-entry time { font-size: 12px; color: var(--muted); }
+.fp-entry time { font-size: 12px; color: var(--muted); }
 .fp-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
 .fp-body + .fp-body { padding-top: 0; }
 .fp-entry .markdown { padding: 0; }

@@ -289,7 +289,7 @@ to four lines. Then the buttons that start or resume a Claude session on it, and
 
 ### PBI page
 
-![A PBI page: the next action, a tab per working file](docs/pbi.png)
+![A PBI page: the next action, then its overview: steps, pull request, key points, what is left](docs/pbi.png)
 
 Opened from a PBI row. It works for my open Product Backlog Items and Bugs in the project (state not Done, Removed
 or Closed).
@@ -299,10 +299,20 @@ description written in Azure DevOps follows, with the acceptance criteria, folde
 description** unfolds it. Then the **next action**: the `next` of `00-status.md` (or the first line of its text),
 what blocks it or "Nothing blocks", **Read the status** for the whole file, and **Resume session**.
 
-The tabs are the steps of the work, one per working file of the vault (Summary, Analysis, Job done, AI review,
-Tests, Questions, PR description), then **Pull request** when the PBI has some and **History**. A step without a
-file is in grey italics; the current `step` of the status is tagged "current step". The page opens on the current
-step.
+The tabs are **Overview**, then the steps of the work, one per working file of the vault (Summary, Analysis, Job
+done, AI review, Tests, Questions, PR description), then **Pull request** when the PBI has some and **History**. A
+step without a file is in grey italics. The page opens on the overview.
+
+- **Overview** is the PBI at a glance:
+  - the seven steps, each done (its file exists), current (the `step` of the status), waiting (questions waiting
+    for an answer, with their number) or not started; each opens its tab;
+  - its active pull requests, each with what it asks. A pull request opened on top of another one (its target
+    branch is the source branch of another active pull request of the repository) shows as a **stack**: the
+    branch, the pull request it waits for with its author and open threads, then mine, and a line saying it can only
+    be merged after the other one;
+  - the **key points** (cards of a title and a text) and what is **left to do**, the two lists `highlights` and
+    `left` that Claude writes in the frontmatter of `00-status.md` at the end of each step;
+  - **Rewrite with Claude**: a session that brings the status up to date, these two lists included.
 
 - **A step with a file** shows it, under a bar with its name, its last change, how many sessions wrote it, and:
   - **FR / EN**, when the file has its French copy (`<step>.fr.md`): switches the language shown, for every tab,
@@ -547,7 +557,7 @@ A session on a PBI keeps its files in `PBIs/pbi-<id>/`, following the rule "PBI 
 
 | File | Content |
 | :--- | :------ |
-| `00-status.md` | where the PBI stands, created first and kept tiny: frontmatter `step`, `next`, `blockedBy` plus one to three lines |
+| `00-status.md` | where the PBI stands, created first and kept tiny: frontmatter `step`, `next`, `blockedBy`, the lists `highlights` (`title`, `text`) and `left`, plus one to three lines |
 | `01-summary.md` | what the PBI asks |
 | `02-analysis.md` | what has to change and how, with the plan |
 | `03-job-done.md` | the work done |
