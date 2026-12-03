@@ -21,14 +21,14 @@ public static class Claude
     public static string ReviewPrompt(int pullRequestId, string sessionId, string language) =>
         $"Review PR {pullRequestId} on Azure DevOps (organization {OrganizationName}, project {Project}), in the format of the reports " +
         $"already in {ReviewDirectory()}. Do not post any comment and do not vote on the PR, the decision is mine. " +
-        ReportInstruction(Path.Combine(ReviewDirectory(), $"{pullRequestId}-review"), sessionId, language);
+        ReportInstruction(Path.Combine(ReviewDirectory(), $"pr-{pullRequestId}", "review"), sessionId, language);
 
     public static string ThreadsPrompt(int pullRequestId, string sessionId, string language) =>
         $"Analyze the unresolved comment threads of PR {pullRequestId} on Azure DevOps (organization {OrganizationName}, project {Project}). " +
         "For each active or pending thread, sum up the request, check in the code whether it is founded, then propose a " +
         "reply or a fix. End with a table: thread, request, verdict, proposed action. Do not post any reply, resolve any " +
         "thread or change any code before I approve. " +
-        ReportInstruction(Path.Combine(ReviewDirectory(), $"{pullRequestId}-threads"), sessionId, language);
+        ReportInstruction(Path.Combine(ReviewDirectory(), $"pr-{pullRequestId}", "threads"), sessionId, language);
 
     // Review of any PBI, typed in the page: the work done for it, through its pull requests, against what it asks.
     public static string PbiReviewPrompt(int workItemId, string sessionId, string language) =>

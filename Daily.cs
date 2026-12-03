@@ -271,11 +271,15 @@ public static class Daily
                 add("pbi", id, (DateTimeOffset)session["startedAt"]!, "session", (string?)session["kind"] ?? "work");
         }
         if (!Directory.Exists(ReviewDirectory())) return;
-        foreach (var file in Directory.GetFiles(ReviewDirectory(), "*.md").Where(file => !file.EndsWith(".fr.md")))
+        foreach (var folder in Directory.GetDirectories(ReviewDirectory(), "pr-*"))
         {
-            var match = System.Text.RegularExpressions.Regex.Match(Path.GetFileName(file), @"^(\d+)-(review|threads)\.md$");
-            if (match.Success && Updated(file) is { } at && inDay(at))
-                add("pr", int.Parse(match.Groups[1].Value), at, "report", Path.GetFileNameWithoutExtension(file));
+            if (!int.TryParse(Path.GetFileName(folder)["pr-".Length..], out var id)) continue;
+            foreach (var file in Directory.GetFiles(folder, "*.md").Where(file => !file.EndsWith(".fr.md")))
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                if (name is "review" or "threads" && Updated(file) is { } at && inDay(at))
+                    add("pr", id, at, "report", $"{id}-{name}");
+            }
         }
     }
 

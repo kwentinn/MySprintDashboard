@@ -4,6 +4,15 @@ Versions follow [Semantic Versioning](https://semver.org); how to bump one is in
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-03
+
+- **The vault's `Reviews` folder changes format** (major, as the rules of "Versions" say for a vault file format): one
+  folder per pull request, `Reviews/pr-<pr>/`, with a hub note `pr-<pr>.md` and the files `review.md`, `threads.md`,
+  `threads-<name>.md` and, new, `explainer.md` (each with its `.fr.md`), instead of the flat `<pr>-review.md` and
+  `<pr>-threads.md`. The page, the daily tab, the translate buttons and the prompts of the Claude sessions use the
+  new paths; the old ones are no longer read. The 38 pull requests of the vault were moved and their links rewritten
+  (backup of the vault before the move in `C:\dev\TraceOne\_backups`). `Reviews/sessions.jsonl` stays where it is.
+
 ## [1.4.0] - 2026-12-03
 
 - A PBI has an **In plain words** tab (`08-explainer.md`, with its French copy), right after the overview: the PBI

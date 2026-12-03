@@ -29,8 +29,8 @@ to retake them.
 | `tests/` | The tests of the vault's questions, on a temporary folder (see Tests). |
 | `wwwroot/` | The page, plain HTML, CSS and JavaScript with no build step: `index.html` (the markup), `css/app.css` (the styles) and `js/` (the script, as modules: see The page's script). The server serves this folder and nothing else; the browser asks for each file again on every load, so you can edit them without restarting the server. |
 | `dashboard.settings.json` | The settings of this machine (not committed): copy `dashboard.settings.example.json` and fill it in (below). |
-| `<vault>/Reviews/<pr>-review.md` | My review notes, shown on the matching pull request when the file exists. |
-| `<vault>/Reviews/<pr>-threads.md` | The analysis of a pull request's unresolved threads, written by an **Analyze with Claude** session. |
+| `<vault>/Reviews/pr-<pr>/review.md` | My review notes, shown on the matching pull request when the file exists. |
+| `<vault>/Reviews/pr-<pr>/threads.md` | The analysis of a pull request's unresolved threads, written by an **Analyze with Claude** session. |
 | `*.fr.md` next to a report | Its French translation, written when the page is in French (see Languages). |
 | `<vault>/PBIs/pbi-<id>/` | The working files of a PBI (`00-status.md` ... `07-pr-description.md`) and `sessions.jsonl`, the Claude sessions the dashboard started for it. |
 
@@ -284,8 +284,8 @@ to four lines. Then the buttons that start or resume a Claude session on it, and
 | Tab | Content |
 | :-- | :------ |
 | Comment threads | every open conversation in full: the file and line it is on (or "General PR comment"), all its comments rendered as markdown, and a link to the thread in Azure DevOps. The resolved threads are only counted. |
-| My review | `Reviews/<pr>-review.md`, with the same bar as a PBI working file (below). Without a review, what Claude would write and **Review with Claude**. |
-| Threads analysis | `Reviews/<pr>-threads.md`, the same way; without one, **Analyze the threads with Claude** when threads are open. |
+| My review | `Reviews/pr-<pr>/review.md`, with the same bar as a PBI working file (below). Without a review, what Claude would write and **Review with Claude**. |
+| Threads analysis | `Reviews/pr-<pr>/threads.md`, the same way; without one, **Analyze the threads with Claude** when threads are open. |
 
 ### PBI page
 
@@ -503,10 +503,10 @@ prompt:
 
 | Button | Prompt |
 | :----- | :----- |
-| **Review with Claude** (code review row, pull request page) | review the pull request and write `Reviews/<pr>-review.md` in the format of the existing reports, without posting a comment or voting |
-| **Analyze the threads with Claude** (pull request page, pull request of a PBI with unresolved threads) | for each open thread, sum up the request, check it against the code and propose a reply or a fix, in `Reviews/<pr>-threads.md`, without posting, resolving or changing code |
+| **Review with Claude** (code review row, pull request page) | review the pull request and write `Reviews/pr-<pr>/review.md` in the format of the existing reports, without posting a comment or voting |
+| **Analyze the threads with Claude** (pull request page, pull request of a PBI with unresolved threads) | for each open thread, sum up the request, check it against the code and propose a reply or a fix, in `Reviews/pr-<pr>/threads.md`, without posting, resolving or changing code |
 | **Review**, box next to the "Code reviews" title, **PBI** selected (`#249499` forces it) | read any PBI, its acceptance criteria and comments, find its pull requests and review them against what it asks, in `PBIs/pbi-<id>/04-ai-review.md`, without commenting, voting or changing the PBI |
-| same box, **PR** selected (`!55769` or `PR 55769` force it) | the same review as the button of a code review row, for any pull request, in `Reviews/<pr>-review.md`. First, the server adds me to the PR's reviewers as **optional** (unless I am one already, which would reset my vote), so the PR then shows in my code reviews; the box says "added", "already a reviewer" or "could not add" (hover for the error). Adding a reviewer needs the PAT's **Code (Read & Write)** scope; the review starts either way. |
+| same box, **PR** selected (`!55769` or `PR 55769` force it) | the same review as the button of a code review row, for any pull request, in `Reviews/pr-<pr>/review.md`. First, the server adds me to the PR's reviewers as **optional** (unless I am one already, which would reset my vote), so the PR then shows in my code reviews; the box says "added", "already a reviewer" or "could not add" (hover for the error). Adding a reviewer needs the PAT's **Code (Read & Write)** scope; the review starts either way. |
 | **Start with Claude** (PBI row without a session, PBI page) | read the PBI, its acceptance criteria and comments, sum up what is asked, list the open questions and propose a plan, with no code before the plan is approved |
 | **Run Claude on this step** (a step tab of the PBI page) | read the PBI and its working files, then do that one step and write its file: sum up, analyze and plan, carry out the plan (after my approval), review, write the test instructions, list the questions, or write the PR description |
 | **Create the French copy** (a file that only exists in English) | write `<name>.fr.md` next to the file, same structure, without changing anything else |

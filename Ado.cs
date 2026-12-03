@@ -362,8 +362,8 @@ public static class Ado
             ["ci"] = ci,
             ["reviewers"] = new JsonArray([.. reviewers]),
             ["url"] = $"{Organization}/{Project}/_git/{Uri.EscapeDataString(repository)}/pullrequest/{id}",
-            ["review"] = Report(Path.Combine(ReviewDirectory(), $"{id}-review")),
-            ["threadsReport"] = Report(Path.Combine(ReviewDirectory(), $"{id}-threads")),
+            ["review"] = Report(Path.Combine(ReviewDirectory(), $"pr-{id}", "review")),
+            ["threadsReport"] = Report(Path.Combine(ReviewDirectory(), $"pr-{id}", "threads")),
             ["reviewSession"] = LastReviewSession(id, "review"),
             ["threadsSession"] = LastReviewSession(id, "threads"),
         };

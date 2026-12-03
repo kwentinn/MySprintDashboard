@@ -1,5 +1,5 @@
 // Morning dashboard: my open PBIs with their pull requests, and the pull requests waiting for my review, with
-// my review notes from the vault (Reviews/<pr>-review.md) when there are some.
+// my review notes from the vault (Reviews/pr-<pr>/review.md) when there are some.
 // .NET program (needs the .NET 10 SDK): this file holds the settings, the client and the routes; Ado.cs talks to
 // Azure DevOps, Daily.cs builds a day's activity, VaultStore.cs and VaultQuestions.cs read and write the vault,
 // Claude.cs opens the sessions.
@@ -137,11 +137,12 @@ app.MapPost("/api/sessions/{kind}/{id:int}", async (HttpRequest request, string 
             return Results.NoContent();
         // The French copy of a review or of a thread analysis that only exists in English.
         case "review-translate" or "threads-translate":
-            var reportName = $"{id}-{kind.Replace("-translate", "")}";
-            if (!File.Exists(Path.Combine(ReviewDirectory(), reportName + ".md"))) return Results.NotFound();
+            var reportName = kind.Replace("-translate", "");
+            var reportDirectory = Path.Combine(ReviewDirectory(), $"pr-{id}");
+            if (!File.Exists(Path.Combine(reportDirectory, reportName + ".md"))) return Results.NotFound();
             var translateSession = RecordReviewSession(id, kind);
-            OpenClaudeTab($"Translate {reportName}",
-                $"--session-id {translateSession} {PowerShellQuote(TranslatePrompt(ReviewDirectory(), reportName, translateSession))}");
+            OpenClaudeTab($"Translate PR {id} {reportName}",
+                $"--session-id {translateSession} {PowerShellQuote(TranslatePrompt(reportDirectory, reportName, translateSession))}");
             return Results.NoContent();
         case "pbi-review":
             var reviewSession = RecordSession(id, "review");

@@ -2,7 +2,7 @@ import { shared } from "./state.js";
 import { t } from "./texts.js";
 import { ago, esc, frontmatter, fullDate, localized, markdown } from "./util.js";
 
-// Markdown files of the vault: reviews (Reviews/<pr>-review.md, <pr>-threads.md) and PBI working files
+// Markdown files of the vault: reviews (Reviews/pr-<pr>/review.md, threads.md) and PBI working files
 // (PBIs/pbi-<id>/<step>.md), keyed "review:<pr>" / "threads:<pr>" / "pbi:<id>:<step>". Rendered with marked and
 // sanitized with DOMPurify; raw text if the CDN is unreachable.
 const documents = new Map();

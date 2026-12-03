@@ -147,8 +147,8 @@ public sealed class LiveTests : IDisposable
         Assert.Empty(Changes(today => Item(today)["files"]!["03-job-done"]!["updated"] = "2026-11-26T10:00:00+01:00"));
         Assert.Equal(["source=vault kind=file pbi=1201 file=PBIs/pbi-1201/03-job-done.md"],
             Changes(today => Item(today)["files"]!["03-job-done"]!["markdown"] = "---\nupdated: 2026-11-26T10:00:00+01:00\n---\n").Select(Line));
-        Assert.Equal(["source=vault kind=file pbi=1201 pr=4215 file=Reviews/4215-threads.md"],
-            Changes(today => MyPr(today)["threadsReport"] = new JsonObject { ["file"] = "Reviews/4215-threads.md", ["updated"] = "2026-11-26T10:00:00+01:00", ["markdown"] = "# Threads" }).Select(Line));
+        Assert.Equal(["source=vault kind=file pbi=1201 pr=4215 file=Reviews/pr-4215/threads.md"],
+            Changes(today => MyPr(today)["threadsReport"] = new JsonObject { ["file"] = "Reviews/pr-4215/threads.md", ["updated"] = "2026-11-26T10:00:00+01:00", ["markdown"] = "# Threads" }).Select(Line));
 
         Assert.Equal(["source=vault kind=answer pbi=1201 who=Eve 1 file=PBIs/pbi-1201/questions/q03-refunded-order.md state=resolved"], Changes(_ => { }, Questions("resolved", 1)).Select(Line));
         Assert.Equal(["source=vault kind=questionState pbi=1201 to=dropped file=PBIs/pbi-1201/questions/q03-refunded-order.md"], Changes(_ => { }, Questions("dropped")).Select(Line));
