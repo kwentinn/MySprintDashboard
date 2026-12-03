@@ -279,10 +279,11 @@ a reviewer and not the author, and for the pull requests linked to my open PBIs.
 The header shows what the pull request asks of me, its repository and target branch, its author and age, its title,
 the same sentence as its row (threads, CI), the reviewers with their votes (mine in bold), and its work items with
 their backlog order and state (one of my PBIs opens its page). The description of the pull request follows, folded
-to four lines. Then the buttons that start or resume a Claude session on it, and three tabs:
+to four lines. Then the buttons that start or resume a Claude session on it, and four tabs:
 
 | Tab | Content |
 | :-- | :------ |
+| In plain words | `Reviews/pr-<pr>/explainer.md`, read before reviewing: what the PR must do, then how it does it, its dependencies on other teams and systems, and where it stands, as cards (one per `##`) with the Mermaid diagram drawn. The tab opens first when the note exists and there is no review and no open thread. Without a note, **Explain with Claude**. |
 | Comment threads | every open conversation in full: the file and line it is on (or "General PR comment"), all its comments rendered as markdown, and a link to the thread in Azure DevOps. The resolved threads are only counted. |
 | My review | `Reviews/pr-<pr>/review.md`, with the same bar as a PBI working file (below). Without a review, what Claude would write and **Review with Claude**. |
 | Threads analysis | `Reviews/pr-<pr>/threads.md`, the same way; without one, **Analyze the threads with Claude** when threads are open. |
@@ -503,6 +504,7 @@ prompt:
 
 | Button | Prompt |
 | :----- | :----- |
+| **Explain with Claude** (pull request page, "In plain words" tab) | write `Reviews/pr-<pr>/explainer.md` for a reader who does not code: what the PR must do, how it does it, its dependencies, in the format named by the Reviews row of the workspace `CLAUDE.md`, without posting a comment or voting |
 | **Review with Claude** (code review row, pull request page) | review the pull request and write `Reviews/pr-<pr>/review.md` in the format of the existing reports, without posting a comment or voting |
 | **Analyze the threads with Claude** (pull request page, pull request of a PBI with unresolved threads) | for each open thread, sum up the request, check it against the code and propose a reply or a fix, in `Reviews/pr-<pr>/threads.md`, without posting, resolving or changing code |
 | **Review**, box next to the "Code reviews" title, **PBI** selected (`#249499` forces it) | read any PBI, its acceptance criteria and comments, find its pull requests and review them against what it asks, in `PBIs/pbi-<id>/04-ai-review.md`, without commenting, voting or changing the PBI |

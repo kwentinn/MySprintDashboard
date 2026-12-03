@@ -125,18 +125,22 @@ app.MapPost("/api/sessions/{kind}/{id:int}", async (HttpRequest request, string 
             var prReviewSession = RecordReviewSession(id, "review");
             OpenClaudeTab($"Review PR {id}", $"--session-id {prReviewSession} {PowerShellQuote(ReviewPrompt(id, prReviewSession, language))}");
             return reviewer is null ? Results.NoContent() : Results.Content(reviewer.ToJsonString(), "application/json");
+        case "explainer":
+            var explainerSession = RecordReviewSession(id, "explainer");
+            OpenClaudeTab($"Explain PR {id}", $"--session-id {explainerSession} {PowerShellQuote(ExplainerPrompt(id, explainerSession, language))}");
+            return Results.NoContent();
         case "threads":
             var threadsSession = RecordReviewSession(id, "threads");
             OpenClaudeTab($"Threads PR {id}", $"--session-id {threadsSession} {PowerShellQuote(ThreadsPrompt(id, threadsSession, language))}");
             return Results.NoContent();
-        case "review-resume" or "threads-resume":
+        case "review-resume" or "threads-resume" or "explainer-resume":
             var reviewKind = kind.Replace("-resume", "");
             if (LastReviewSession(id, reviewKind) is not { } lastReview) return Results.NotFound();
-            OpenClaudeTab($"{(reviewKind == "review" ? "Review" : "Threads")} PR {id}", $"--resume {lastReview["sessionId"]}",
+            OpenClaudeTab($"{(reviewKind == "review" ? "Review" : reviewKind == "explainer" ? "Explain" : "Threads")} PR {id}", $"--resume {lastReview["sessionId"]}",
                 (string?)lastReview["cwd"]);
             return Results.NoContent();
         // The French copy of a review or of a thread analysis that only exists in English.
-        case "review-translate" or "threads-translate":
+        case "review-translate" or "threads-translate" or "explainer-translate":
             var reportName = kind.Replace("-translate", "");
             var reportDirectory = Path.Combine(ReviewDirectory(), $"pr-{id}");
             if (!File.Exists(Path.Combine(reportDirectory, reportName + ".md"))) return Results.NotFound();

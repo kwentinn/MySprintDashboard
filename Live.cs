@@ -143,6 +143,7 @@ public static class Live
             };
             Track(pr["review"], pbi, (int)pr["id"]!);
             Track(pr["threadsReport"], pbi, (int)pr["id"]!);
+            Track(pr["explainer"], pbi, (int)pr["id"]!);
         }
 
         foreach (var item in today["workItems"]?.AsArray() ?? [])
