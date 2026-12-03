@@ -4,6 +4,13 @@ Versions follow [Semantic Versioning](https://semver.org); how to bump one is in
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-03
+
+- A PBI has an **In plain words** tab (`08-explainer.md`, with its French copy), right after the overview: the PBI
+  explained for a reader who does not code, as cards (five lines, before / after, the diagram of the main path, the
+  pitfalls, the decisions taken). The Mermaid diagrams of the note are drawn on the page. Claude can write or rewrite
+  it from the tab, like any other step.
+
 ## [1.3.0] - 2026-12-03
 
 - The page of a PBI opens on an **Overview** tab: the progress of its steps, its active pull requests (shown as a

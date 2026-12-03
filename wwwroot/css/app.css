@@ -150,6 +150,11 @@ dialog .conversation:first-child { border-top: none; }
 .panel-bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; padding: 12px 20px;
              border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .panel .markdown { padding: 20px 24px 24px; max-width: 820px; }
+.panel .ex-head { padding-bottom: 8px; } .panel .ex-head h1 { margin-top: 0; }
+.ex-cards { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.ex-card { padding: 16px 20px; }
+.ex-card .markdown h2 { margin-top: 0; }
+.ex-card .mermaid { display: flex; justify-content: center; overflow-x: auto; margin: 8px 0; }
 .seg { display: inline-flex; border: 1px solid var(--control); border-radius: 8px; overflow: hidden; }
 .seg button { height: 38px; border: 0; border-radius: 0; font-weight: 600; color: var(--soft); }
 .seg button + button { border-left: 1px solid var(--control); }

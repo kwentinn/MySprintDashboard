@@ -71,7 +71,7 @@ export const frontmatter = text => {
   });
   return { fields, body: match ? text.slice(match[0].length) : text ?? "" };
 };
-export const pbiSteps = ["01-summary", "02-analysis", "03-job-done", "04-ai-review", "05-test-instructions", "06-open-questions", "07-pr-description"];
+export const pbiSteps = ["01-summary", "02-analysis", "03-job-done", "04-ai-review", "05-test-instructions", "06-open-questions", "07-pr-description", "08-explainer"];
 
 // The status file of a PBI in the page language, with its frontmatter fields (step, next, blockedBy) and its text.
 export const statusOf = item => {

@@ -16,7 +16,7 @@ export const conversationHtml = thread => `<div class="conversation">
 // A markdown file of the vault in a panel: where it comes from, the FR / EN switch when its French copy exists (else
 // `translate`, a button that asks Claude to write it), `action` (run Claude on it again), then the file. A missing
 // file says what Claude would write there.
-export function filePanel(report, { translate, action, missing }) {
+export function filePanel(report, { translate, action, missing, cards }) {
   if (!report) return `<section class="row empty-step"><h2>${esc(missing.title)}</h2><p class="muted">${esc(missing.help)}</p>${missing.button}</section>`;
   // An older file may exist in French only: it then comes as the main one, with nothing to switch to or translate.
   const frenchOnly = report.file.endsWith(".fr.md");
@@ -28,10 +28,17 @@ export function filePanel(report, { translate, action, missing }) {
     ? `<span class="seg" role="group" aria-label="${esc(t("fileLanguage"))}">${["fr", "en"].map(code =>
         `<button data-doclang="${code}" aria-pressed="${code === shown}">${code.toUpperCase()}</button>`).join("")}</span>`
     : frenchOnly ? "" : translate;
-  return `<section class="row panel">
-    <div class="panel-bar"><span>${[doc.file.split("/").pop(), aged(fields.updated || doc.updated, t("updatedAgo")), sessions && t("writtenBySessions")(sessions),
+  const bar = `<div class="panel-bar"><span>${[doc.file.split("/").pop(), aged(fields.updated || doc.updated, t("updatedAgo")), sessions && t("writtenBySessions")(sessions),
         !report.fr && !frenchOnly && t("englishOnly")].filter(Boolean).map(esc).join(" · ")}</span>
-      <span class="row-actions">${language}${action || ""}</span></div>
+      <span class="row-actions">${language}${action || ""}</span></div>`;
+  // `cards`: one card per "##" section (the explainer), the text before the first one being the head of the page.
+  if (cards) {
+    const [head, ...sections] = body.split(/^(?=## )/m).map(part => part.trim()).filter(Boolean);
+    const asHead = head?.startsWith("## ") ? null : head, parts = asHead ? sections : [head, ...sections].filter(Boolean);
+    return `<section class="row panel">${bar}${asHead ? `<div class="markdown ex-head" data-vault="${esc(doc.file)}">${markdown(asHead)}</div>` : ""}</section>
+      <div class="ex-cards">${parts.map(part => `<section class="row ex-card"><div class="markdown" data-vault="${esc(doc.file)}">${markdown(part)}</div></section>`).join("")}</div>`;
+  }
+  return `<section class="row panel">${bar}
     <div class="markdown" data-vault="${esc(doc.file)}">${markdown(body)}</div></section>`;
 }
 
@@ -39,7 +46,7 @@ export function filePanel(report, { translate, action, missing }) {
 export function stepPanel(item, step) {
   const claude = (kind, label, cls) =>
     `<button class="${cls}" data-claude="${kind}/${item.id}" data-query="&amp;step=${step}" data-label="${label}">${esc(t(label))}</button>`;
-  return filePanel(item.files?.[step], { translate: claude("translate", "claudeTranslate", "dashed"), action: claude("step", "claudeStep", ""),
+  return filePanel(item.files?.[step], { cards: step === "08-explainer", translate: claude("translate", "claudeTranslate", "dashed"), action: claude("step", "claudeStep", ""),
     missing: { title: t("stepMissing")(t("steps")[step]), help: t("stepHelp")[step], button: claude("step", "claudeStepStart", "primary") } });
 }
 
@@ -47,9 +54,31 @@ export function stepPanel(item, step) {
 // description already shows whole.
 export function finishPage(view) {
   view.querySelectorAll(".markdown a").forEach(a => a.target = "_blank");
+  drawDiagrams(view);
   const desc = view.querySelector(".desc");
   if (desc && !shared.descOpen && desc.scrollHeight <= desc.clientHeight + 2) view.querySelector("[data-desc-toggle]").hidden = true;
 }
+// The ```mermaid blocks of the markdown (the explainer's diagram) drawn by mermaid, loaded from the CDN the first time
+// one is on the page. If the CDN is unreachable the block stays as the text it is.
+let mermaidLoad;
+function drawDiagrams(view) {
+  const blocks = [...view.querySelectorAll("code.language-mermaid")];
+  if (!blocks.length) return;
+  mermaidLoad ??= new Promise((resolve, reject) => {
+    const script = Object.assign(document.createElement("script"), { src: "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js", onload: () => resolve(window.mermaid), onerror: reject });
+    document.head.append(script);
+  });
+  mermaidLoad.then(mermaid => {
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default" });
+    const nodes = blocks.map(block => {
+      const holder = Object.assign(document.createElement("div"), { className: "mermaid", textContent: block.textContent });
+      block.closest("pre").replaceWith(holder);
+      return holder;
+    });
+    return mermaid.run({ nodes });
+  }).catch(() => { mermaidLoad = undefined; });
+}
+
 // A PBI or PR page before the first data: the way back, and a spinner while the data loads (if the load failed, the
 // error banner says why).
 export const pagePlaceholder = () => `<div>${backLink()}</div>${shared.loading ? `<div class="row placeholder"><span class="spinner"></span>${esc(t("loading"))}</div>` : ""}`;

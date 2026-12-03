@@ -565,6 +565,7 @@ A session on a PBI keeps its files in `PBIs/pbi-<id>/`, following the rule "PBI 
 | `05-test-instructions.md` | endpoints, payloads, account (S2S token or user), expected results |
 | `06-open-questions.md` | the index of the questions for the PO or the team, one file each in `questions/` (see Questions) |
 | `07-pr-description.md` | a PR description ready to paste |
+| `08-explainer.md` | the PBI in plain words, shown as cards in the "In plain words" tab (sections `##`, Mermaid diagram drawn by the page) |
 
 Each file starts with a YAML frontmatter naming the sessions that wrote it (`updated`, `session`, `sessions`). French
 copies (`<step>.fr.md`) are written when the page is in French. `00-status.md` feeds the sentence of the PBI's row

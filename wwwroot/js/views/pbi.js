@@ -20,7 +20,8 @@ export function renderPbi() {
 
   const [status] = itemAction(item);
   const state = statusOf(item), keptForm = formValues(view);
-  const tabs = ["overview", ...pbiSteps, ...(item.pullRequests.length ? ["pr"] : []), "history"];
+  // The explainer comes right after the overview: it is the way in for a reader who does not code.
+  const tabs = ["overview", "08-explainer", ...pbiSteps.filter(step => step !== "08-explainer"), ...(item.pullRequests.length ? ["pr"] : []), "history"];
   const tab = tabs.includes(shared.pbiRoute.tab) ? shared.pbiRoute.tab : "overview";
   const openThreads = item.pullRequests.reduce((sum, pr) => sum + (pr.openThreads ?? 0), 0);
   const tabLink = name => {

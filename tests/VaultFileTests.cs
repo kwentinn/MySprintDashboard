@@ -60,5 +60,17 @@ public sealed class VaultFileTests : IDisposable
     public void Anything_else_is_refused(string? path) => Assert.Null(VaultFile(path));
 
     [Fact]
+    public void The_explainer_is_a_working_file_of_the_PBI_with_its_French_copy()
+    {
+        Write("vault/PBIs/pbi-1201/08-explainer.md", "# In plain words");
+        Write("vault/PBIs/pbi-1201/08-explainer.fr.md", "# En clair");
+
+        var explainer = PbiFiles(1201)["08-explainer"]!;
+
+        Assert.Equal("# In plain words", (string?)explainer["markdown"]);
+        Assert.Equal("# En clair", (string?)explainer["fr"]!["markdown"]);
+    }
+
+    [Fact]
     public void An_absolute_path_outside_the_vault_is_refused() => Assert.Null(VaultFile(Path.Combine(root, "secret.md")));
 }

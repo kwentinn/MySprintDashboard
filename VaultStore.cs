@@ -49,7 +49,7 @@ public static class VaultStore
     // The working files of a PBI (rule "PBI working files" in the workspace CLAUDE.md), keyed by step, each as a Report
     // (English, with its French copy under "fr"). Missing files are left out; the page parses their YAML frontmatter.
     public static string[] PbiSteps() =>
-        ["00-status", "01-summary", "02-analysis", "03-job-done", "04-ai-review", "05-test-instructions", "06-open-questions", "07-pr-description"];
+        ["00-status", "01-summary", "02-analysis", "03-job-done", "04-ai-review", "05-test-instructions", "06-open-questions", "07-pr-description", "08-explainer"];
 
     public static JsonObject PbiFiles(int workItemId)
     {
